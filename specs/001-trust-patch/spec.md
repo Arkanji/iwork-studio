@@ -12,8 +12,7 @@
 anything else". Edits made without the app can be silently overwritten; Pages find/replace
 wipes formatting; backups grow without limit inside synced folders; one tool skips the folder
 fence; the most-used write doesn't check the cell it edited; a timeout can leak an export
-password; the installer runs unreleased code; docs overclaim dry_run; some examples use
-real-world names.
+password; the installer runs unreleased code; docs overclaim dry_run; examples use real-world names.
 
 ## User Scenarios & Testing *(mandatory)*
 
