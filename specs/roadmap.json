@@ -12,7 +12,7 @@
     {"title": "MCP directory listings (mcp.so, mcpservers.org, LobeHub, cursor.directory, Glama claim)", "vf": 4, "ms": 4, "fp": 1, "sprints": 0.5, "status": "Done", "track": "Now", "release": "", "spec": "docs/listing.md"},
     {"title": "skills.sh listing (also feeds the Hermes Skills Hub)", "vf": 4, "ms": 3, "fp": 1, "sprints": 0.25, "status": "Done", "track": "Now", "release": "", "spec": "docs/listing.md"},
     {"title": "Numbers chart probe (settle what scripting can do)", "vf": 4, "ms": 4, "fp": 2, "sprints": 0.5, "status": "In Progress", "track": "Now", "release": "", "spec": "specs/002-front-door/spec.md"},
-    {"title": "Clear the failed security audit on skills.sh (curl | sh in SKILL.md)", "vf": 5, "ms": 4, "fp": 2, "sprints": 0.25, "status": "In Progress", "track": "Now", "release": "v2.6.2", "spec": ""},
+    {"title": "Clear the failed security audit on skills.sh (curl | sh in SKILL.md)", "vf": 5, "ms": 4, "fp": 2, "sprints": 0.25, "status": "In Progress", "track": "Now", "release": "v2.6.3", "spec": ""},
     {"title": "Update pinned libraries (numbers-parser, mcp) and re-run the Mac checks", "vf": 4, "ms": 2, "fp": 1, "sprints": 0.5, "status": "In Progress", "track": "Next", "release": "v2.8.0", "spec": ""},
     {"title": "One call per slide: add_slide with layout and text, batch reorder", "vf": 5, "ms": 4, "fp": 1, "sprints": 1, "status": "In Progress", "track": "Next", "release": "v2.8.0", "spec": "specs/003-agent-efficiency/spec.md"},
     {"title": "Batch cell writes", "vf": 4, "ms": 4, "fp": 2, "sprints": 1, "status": "In Progress", "track": "Next", "release": "v2.8.0", "spec": "specs/003-agent-efficiency/spec.md"},

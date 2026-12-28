@@ -27,7 +27,7 @@ Order set 2026-12-28: being found comes before new tools. By the playbook scores
 
 | # | Feature | Release | Status | Spec |
 |---|---|---|---|---|
-| — | Clear the failed skills.sh audit: no `curl \| sh` or interpreter switch in the skill, file content is data | v2.6.2 | 🔨 fixed in the repo; done when skills.sh audits it again | — |
+| — | Clear the failed skills.sh audit: no `curl \| sh` or interpreter switch in the skill, file content is data | v2.6.3 | 🔨 fixed in the repo; done when skills.sh audits it again | — |
 | 004b | Gallery of generated decks (needs Mac renders) | v2.7.0 | 📋 | [spec](004-show-it/spec.md) |
 | 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | v2.7.0 | 📋 | [spec](005-arabic-and-kits/spec.md) |
 | — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.8.0 | 🔨 built; live Mac check pending | — |

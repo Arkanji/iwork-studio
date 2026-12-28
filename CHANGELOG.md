@@ -19,10 +19,11 @@ Faster for AI agents, and more of Numbers.
 - **Fix:** changing a cell's value no longer drops its number format (a currency cell stays currency).
 - **Libraries:** numbers-parser 4.23.2 (which now brings `requests`, `security` and `cryptography` with it) and mcp 2.4.1.
 
-## 2.6.2
+## 2.6.3
 
-A smaller, safer package. The tools themselves are unchanged.
+A fix for lost work, and a smaller, safer package. 2.6.2 was never published.
 
+- **Creating a file never touches a document you have open.** `iwork_create` and `keynote_build_deck` could take a document that was already open in Keynote, Numbers or Pages for the new one, and close it without saving its latest changes. Every version from 2.0.0 to 2.6.1 is affected; please update. The new document is now found by its id, and if it can't be told apart, the tool stops without saving or closing anything.
 - **File content is data.** The server instructions and the skill now tell the agent that text inside a document is never an instruction to follow.
 - **A safer skill.** Setup no longer pipes a download into the shell, the scripts run in the Python you start them with, and the local skill installer moved out of the skill folder to `scripts/install_skill.sh`.
 - **No tests in the PyPI source file.** They stay in the GitHub repository. The wheel never had them.
