@@ -59,18 +59,18 @@ MCP Registry name: `io.github.Arkanji/iwork-studio`
 
 ## Directories
 
-Status as of 2026-10-13. Re-check pending reviews after two weeks.
+Status as of 2026-12-28.
 
 | Directory | Status | Notes |
 |---|---|---|
 | Official MCP Registry | ✅ Listed | Published by every release |
 | awesome-mcp-servers (punkpeye) | ✅ Listed | Merged 2026-10-08 |
 | Glama | ✅ Claimed | Verified owner. Its README copy refreshes on its own crawl (Admin tab may offer a sync). Its quality score marks tool count 2/5 |
-| skills.sh | ✅ Installed once | Appears once its install count catches up. Always use `npx skills add Arkanji/iwork-studio --skill iwork-studio` |
-| cursor.directory | ⏳ Submitted | Public after their security scan. Reads `.mcp.json` |
-| mcpservers.org | ⏳ Submitted (free plan) | Review within about 2 weeks, email on approval |
+| skills.sh | ✅ Listed | One of its three security audits fails on `curl \| sh` in SKILL.md. Always use `npx skills add Arkanji/iwork-studio --skill iwork-studio` |
+| cursor.directory | ✅ Listed | Reads `.mcp.json` |
+| mcpservers.org | ✅ Listed | Free plan |
 | mcp.so | ⏳ Free ticket sent | Listing itself is paid ($39); not worth it. Leave the ticket |
-| Hermes plugin catalog | ⏳ [PR open](https://github.com/NousResearch/hermes-agent/pull/147001) | Package in `hermes/`. Each release needs a new PR moving the pinned SHA (`plugin-catalog/iwork-studio.yaml`) |
+| Hermes plugin catalog | ✅ [Merged 2026-11-02](https://github.com/NousResearch/hermes-agent/pull/147001) | Package in `hermes/`. Each release needs a new PR moving the pinned SHA (`plugin-catalog/iwork-studio.yaml`) |
 | PulseMCP | — Nothing to do | Pulls from the official Registry |
 | LobeHub | ✗ Skipped | Its GitHub connect asks for private-repo access. Revisit only if it offers public-only access |
 | Smithery | — Later, optional | Local servers only as an uploaded `.mcpb`; our `"type": "uv"` may be rejected |

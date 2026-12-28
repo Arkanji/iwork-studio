@@ -7,7 +7,8 @@ Potential vs sprints). **Traps are out. Big Bets are parked for later.**
 
 **Live board:** the private GitHub Project "iWork Studio roadmap" (created from `specs/roadmap.json` by the
 Roadmap board workflow). Its Attractiveness and Quadrant columns are computed every hour from Vision Fit,
-Market Signals, Financial Potential and Sprints. Edit scores on the board; this file keeps the specs and decisions.
+Market Signals, Financial Potential and Sprints. To change items, edit `specs/roadmap.json`, then run the workflow with
+`plan` (shows the changes) and `sync` (applies them). Items added on the board by hand are left alone.
 
 Legend: ✅ done · 🔨 in progress · ⏳ waiting on the owner's live Mac check · 📋 specced · 💤 parked
 
@@ -21,25 +22,27 @@ Legend: ✅ done · 🔨 in progress · ⏳ waiting on the owner's live Mac chec
 
 ## Next
 
+Order set 2026-12-28: being found comes before new tools. By the playbook scores, 004b and 005 are Gold Mines;
+003 and 006 are Quick Wins.
+
 | # | Feature | Release | Status | Spec |
 |---|---|---|---|---|
-| 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.7.0 | 📋 | [spec](003-agent-efficiency/spec.md) |
-| 004b | Gallery of generated decks (needs Mac renders) | v2.7.x | 📋 | [spec](004-show-it/spec.md) |
-| 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | v2.8.0 | 📋 | [spec](005-arabic-and-kits/spec.md) |
-| 006 | Numbers breadth (dates, rename, clear, checkbox) + opt-in feedback + Hermes plugin | v2.8.x | 📋 | [spec](006-numbers-breadth/spec.md) |
+| — | Clear the failed skills.sh audit (it flags `curl \| sh` in SKILL.md) | v2.7.0 | 📋 | — |
+| 004b | Gallery of generated decks (needs Mac renders) | v2.7.0 | 📋 | [spec](004-show-it/spec.md) |
+| 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | v2.7.0 | 📋 | [spec](005-arabic-and-kits/spec.md) |
+| — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.8.0 | 📋 | — |
+| 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.8.0 | 📋 | [spec](003-agent-efficiency/spec.md) |
+| 006 | Numbers breadth (dates, rename, clear, checkbox) | v2.9.0 | 📋 | [spec](006-numbers-breadth/spec.md) |
 
 ## Owner actions (can't be done from code)
 
 | Action | When | Status |
 |---|---|---|
-| Update the GitHub About box + topics (text in `docs/listing.md`) | now | 📋 |
-| Directory listings: follow `docs/listing.md` (mcp.so, mcpservers.org, LobeHub CLI, cursor.directory; claim Glama) | now | 📋 |
-| `npx skills add Arkanji/iwork-studio --skill iwork-studio` once (skills.sh listing; feeds the Hermes Skills Hub) | now | 📋 |
-| Turn on GitHub Discussions | now | 📋 |
-| Add the `TRAFFIC_TOKEN` secret (fine-grained, Administration: read) for the weekly traffic snapshot | now | 📋 |
-| Live Mac check for each release (aqua tests + probes) | each release | — |
-| Launch posts (Show HN, r/ClaudeAI, r/macapps, Arabic X/LinkedIn) | after 004 + 005 | 📋 |
+| GitHub About box + topics, Discussions, `TRAFFIC_TOKEN` | — | ✅ all on (checked 2026-12-28) |
+| Directory listings, skills.sh | — | ✅ see `docs/listing.md` |
+| Hermes plugin catalog | — | ✅ merged 2026-11-02; each release needs a new PR moving the pin |
 | awesome-mcp-servers listing | — | ✅ merged 2026-10-08 |
+| Live Mac check for each release (aqua tests + probes) | each release | — |
 
 ## Waiting on a live check (⏳)
 
@@ -75,20 +78,23 @@ UI scripting to fake Pages tables or Numbers charts · round-trip conversion to 
 and back · Apple-blocked features (builds/animations, pivots, conditional formatting) ·
 chasing the competitor's tool count · default-on telemetry.
 
+Dropped 2026-12-28 (archived on the board): `iwork_feedback` (issue templates and Discussions cover it) · Homebrew tap and docs site.
+
 ## 30-day targets (from 2026-10-12)
 
 | Metric | Baseline | Target | Latest |
 |---|---|---|---|
-| Damaged-file reports | 0 | 0 | — |
-| GitHub stars | 2 | 50 | 2 |
-| Unique visitors / 14 days | 59 | 400 | 59 |
-| PyPI downloads / month | unknown | 500 | — |
-| `.mcpb` downloads | 0 | 50 | 0 |
-| Directory listings | 3 (Registry, Glama, awesome list) | 9+ | 3 |
-| Issues/Discussions from others | 0 | 5 | 0 |
+| Damaged-file reports | 0 | 0 | 0 |
+| GitHub stars | 2 | 50 | 5 |
+| Unique visitors / 14 days | 59 | 400 | 25 (2026-12-21) |
+| PyPI downloads / month | unknown | 500 | 505 |
+| `.mcpb` downloads | 0 | 50 | 27 |
+| Directory listings | 3 (Registry, Glama, awesome list) | 9+ | 7 (+ Hermes, skills.sh, mcpservers.org, cursor.directory) |
+| Issues/Discussions from others | 0 | 5 | 1 |
 
 ## Log
 
 - 2026-10-12: Review by product engineer, PM and CPO agents; constitution 1.0.0; specs 001–006 written; GIF production started.
 - 2026-10-12: 001 built (36 regression tests); 002 mostly built. Examples made neutral, with a guard test. New bug found by the prune test: same-second backups reused pruned names (fixed).
 - 2026-10-13: v2.6.1 released (trust patch + front door + demo).
+- 2026-12-28: Board reviewed against code, releases and directory pages. Three items done, two dropped, two added; launch posts are no longer tracked here; visibility work moved ahead of 003.

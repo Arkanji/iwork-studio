@@ -14,10 +14,10 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "setup (create the board) or score (recompute the quadrant)"
+        description: "setup (create the board), score (recompute the quadrant), plan (show what sync would change) or sync (match specs/roadmap.json)"
         default: score
         type: choice
-        options: [score, setup]
+        options: [score, setup, plan, sync]
 
 permissions:
   contents: read

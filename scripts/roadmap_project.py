@@ -3,6 +3,8 @@
 
     python scripts/roadmap_project.py setup   # create the project, its fields and the items in specs/roadmap.json
     python scripts/roadmap_project.py score   # recompute Attractiveness and Quadrant on every item
+    python scripts/roadmap_project.py plan    # show what `sync` would change; writes nothing
+    python scripts/roadmap_project.py sync    # bring the board in line with specs/roadmap.json
 
 GitHub Projects has no formula fields, so `score` reads each item's Vision Fit, Market
 Signals, Financial Potential and Sprints and writes Attractiveness (their sum, /15) and
@@ -182,6 +184,59 @@ def setup(gh: GitHub, data: dict) -> None:
     print(f"\nBoard: {state['url']}")
 
 
+SYNC_FIELDS = (("vf", "Vision Fit"), ("ms", "Market Signals"), ("fp", "Financial Potential"), ("sprints", "Sprints"),
+               ("release", "Release"), ("track", "Track"), ("status", "Status"))
+
+
+def diff(items: list[dict], board: list[dict]) -> tuple[list[dict], list[tuple], list[dict]]:
+    """(items to add, (board item, field, old, new) to change, board items to archive).
+
+    Matched by title. Items only on the board are left alone. An empty value in the file never clears a cell.
+    """
+    on_board = {b["title"]: b for b in board}
+    add, change, archive = [], [], []
+    for item in items:
+        b = on_board.get(item["title"])
+        if item.get("archived"):
+            if b:
+                archive.append(b)
+            continue
+        if not b:
+            add.append(item)
+            continue
+        for key, name in SYNC_FIELDS:
+            new, old = item.get(key), b["values"].get(name)
+            if new not in (None, "") and new != old:
+                change.append((b, name, old, new))
+    return add, change, archive
+
+
+def sync(gh: GitHub, data: dict, write: bool) -> None:
+    project = find_project(gh, data["project"])
+    if not project:
+        raise SystemExit(f"no project titled {data['project']!r}: run `setup` first")
+    state = project_state(gh, project["id"])
+    add, change, archive = diff(data["items"], state["items"])
+    for b, name, old, new in change:
+        print(f"  change: {b['title']}: {name} {old} -> {new}")
+    for b in archive:
+        print(f"  archive: {b['title']}")
+    for item in add:
+        print(f"  add: {item['title']}")
+    known = {i["title"] for i in data["items"]}
+    # The log is public and the board is private, so items added by hand are counted, not named.
+    print(f"{len(add)} to add, {len(change)} cells to change, {len(archive)} to archive; "
+          f"{sum(b['title'] not in known for b in state['items'])} only on the board (left alone)")
+    if not write:
+        return
+    for b, name, _, new in change:
+        set_value(gh, state["id"], b["id"], state["fields"][name], new)
+    for b in archive:  # reversible: restore it from the board's archive
+        gh.q("""mutation($p: ID!, $i: ID!) { archiveProjectV2Item(input: {projectId: $p, itemId: $i}) {
+          item { id } } }""", p=state["id"], i=b["id"])
+    setup(gh, {**data, "items": add})  # adds the new items, then recomputes the scores
+
+
 def score(gh: GitHub, data: dict) -> None:
     project = find_project(gh, data["project"])
     if not project:
@@ -216,8 +271,10 @@ def main(argv: list[str]) -> int:
         setup(gh, data)
     elif mode == "score":
         score(gh, data)
+    elif mode in ("plan", "sync"):
+        sync(gh, data, write=mode == "sync")
     else:
-        print("usage: roadmap_project.py setup|score", file=sys.stderr)
+        print("usage: roadmap_project.py setup|score|plan|sync", file=sys.stderr)
         return 2
     return 0
 
