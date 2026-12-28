@@ -78,6 +78,18 @@ def test_add_table_ok(deck):
     assert "الرياض" not in body and "الرياض" in state["args"] and "cell 3 of row 3" not in body
 
 
+def test_text_that_looks_like_a_number_stays_text(deck):
+    d, state = deck
+    grid = [["Region", "2026"], ["North", "+18%"], ["Sum", "=1+1"]]
+    made = _made(grid)
+    made["values"][2][1] = 2
+    _after(state, [made])
+    assert ktab.add_table(d, 1, grid)["ok"]
+    body = state["script"]
+    assert "set format of cell 2 of row 1 to text" in body and "set format of cell 2 of row 2 to text" in body
+    assert "set format of cell 1 of row 1" not in body and "set format of cell 2 of row 3" not in body  # words, formula
+
+
 def test_text_turned_into_number_rolls_back(deck):
     d, state = deck
     before = _sha(d)

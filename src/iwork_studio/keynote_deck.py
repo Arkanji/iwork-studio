@@ -292,7 +292,7 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
     {"rows": [[header…], [row…]], "header_rows": 1} or {"from": "report.numbers", "columns":
     […], "max_rows": 8}; the kit styles it. `kit` (a design
     kit name or dict) sets the theme and styles every slide. Creates a new deck (never overwrites)."""
-    from iwork_studio import app_ops
+    from iwork_studio import app_ops, keynote_native
 
     target = Path(path).expanduser().resolve()
     if target.suffix.lower() != ".key":
@@ -351,13 +351,17 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
             _check_roles(sl, spec["title"], spec["body"], f"slide {i}")
             if sp.get("notes") is not None and _norm(notes[i - 1].get("notes")) != _norm(sp["notes"]):
                 raise ks.SlideOpVerificationError(f"slide {i} presenter notes didn't land")
+        # Text direction and chart colours aren't scriptable: set in the file, before any chart goes in.
+        keynote_native.prepare(target, design_kit)
         for i, sp in enumerate(slides, start=1):
             if sp.get("image"):
                 app_ops.add_image(target, i, sp["image"], x=sp.get("image_x"), y=sp.get("image_y"),
                                   width=sp.get("image_width"), backup_dir=target.parent / f".{target.name}.build")
             if i in charts:
                 c = charts[i]
+                spot = _content_area(after, i) if design_kit else None
                 app_ops.add_chart(target, i, c["rows"], c["columns"], c["data"], type=c["type"], group_by=c["group_by"],
+                                  **({"box": spot} if spot else {}),
                                   backup_dir=target.parent / f".{target.name}.build")
             if i in tables:
                 from iwork_studio import keynote_table as ktab
@@ -367,6 +371,8 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
                                backup_dir=target.parent / f".{target.name}.build")
             if transition:
                 app_ops.set_transition(target, i, transition, backup_dir=target.parent / f".{target.name}.build")
+        if tables:
+            keynote_native.rtl_tables(target)
         if design_kit is not None:
             from iwork_studio import design
 
@@ -402,19 +408,28 @@ def _samples(shaped: dict) -> list[dict]:
     return out
 
 
-def _table_place(style: dict, slide: int, rows: int) -> dict:
-    """Where a table goes: the slide's full content width, just under the title, with type and
-    rows sized for the slide. Empty when Keynote didn't report the geometry."""
+def _content_area(style: dict, slide: int) -> tuple[float, float, float, float] | None:
+    """(x, y, width, height) under the slide's title, or None when Keynote didn't report the geometry."""
     w, h = style.get("width"), style.get("height")
     if not w or not h:
-        return {}
-    title = (style["slides"][slide - 1].get("title_box") or {}).get("text")
-    bottoms = [it["y"] + it["h"] for it in style["slides"][slide - 1]["items"]
+        return None
+    sl = style["slides"][slide - 1]
+    title = (sl.get("title_box") or {}).get("text")
+    bottoms = [it["y"] + it["h"] for it in sl["items"]
                if title and it["text"] == title and it.get("y") is not None and it.get("h") is not None]
     top = min(max((max(bottoms) if bottoms else 0.2 * h) + 0.03 * h, 0.2 * h), 0.4 * h)
-    row = min(0.075 * h, (0.93 * h - top) / rows)
-    return {"x": round(0.07 * w), "y": round(top), "width": round(0.86 * w),
-            "row_height": round(row, 1), "font_size": round(min(0.031 * h, row * 0.45), 1)}
+    return round(0.07 * w), round(top), round(0.86 * w), round(0.92 * h - top)
+
+
+def _table_place(style: dict, slide: int, rows: int) -> dict:
+    """A table takes the full content width, with type and rows sized for the slide."""
+    area = _content_area(style, slide)
+    if area is None:
+        return {}
+    x, y, width, height = area
+    h = style["height"]
+    row = min(0.1 * h, height / rows)
+    return {"x": x, "y": y, "width": width, "row_height": round(row, 1), "font_size": round(min(0.036 * h, row * 0.45), 1)}
 
 
 def _cleanup(target: Path) -> None:

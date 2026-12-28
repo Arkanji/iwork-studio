@@ -225,6 +225,8 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
                 lines.append(f"          set value of cell {c} of row {r} to {_as_literal(v)}")
             else:
                 args.append(v)
+                if not v.startswith("=") and any(ch.isdigit() for ch in v):  # "2026" or "+18%" stay as typed
+                    lines.append(f"          set format of cell {c} of row {r} to text")
                 lines.append(f"          set value of cell {c} of row {r} to item {len(args) + 1} of argv")
     if k:
         fonts: dict[str, int] = {}
