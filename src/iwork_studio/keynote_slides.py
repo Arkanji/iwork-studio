@@ -1,6 +1,6 @@
 """iWork Studio — Keynote slide operations via the app (Phase G).
 
-Ops: add, duplicate, delete, move, skip/unskip, set presenter notes.
+Ops: add, duplicate, delete, move, reorder, skip/unskip, set presenter notes.
 Technique source: reichenbach/iwork_mcp (MIT), tested there on Keynote 14.5 /
 15.1.1 against documents already OPEN in the app, with no backup and no
 readback. Here every op rides the iWork Studio write protocol instead:
@@ -61,7 +61,7 @@ __all__ = [
 ]
 
 _APP = "Keynote"
-SLIDE_OPS = ("add", "duplicate", "delete", "move", "skip", "notes")
+SLIDE_OPS = ("add", "duplicate", "delete", "move", "reorder", "skip", "notes")
 # Seconds to wait on Keynote per call. A hang (e.g. a save dialog that never
 # returns, reported on Creator Studio) ends as TimeoutExpired → rollback.
 APP_TIMEOUT = 180
@@ -69,7 +69,8 @@ APP_TIMEOUT = 180
 # Ops observed passing on a live Mac (scripts/probe_keynote_slides.py).
 # Keynote Creator Studio 15.3.1, live probe 2026-10-02: 7/7 PASS
 # (notes, skip, duplicate, add at end, add at front, move, delete).
-VERIFIED_OPS: frozenset[str] = frozenset(SLIDE_OPS)
+# "reorder" (several native moves in one open/save) has not had its live run yet.
+VERIFIED_OPS: frozenset[str] = frozenset(SLIDE_OPS) - {"reorder"}
 
 
 class SlideOpsDisabledError(RuntimeError):
@@ -211,7 +212,23 @@ _OP_AS = {
       else
         move slide n to before slide t
       end if""",
+    # argv: path, then from/to pairs; every move goes towards the front
+    "reorder": """
+      repeat with i from 2 to (count of argv) by 2
+        move slide ((item i of argv) as integer) to before slide ((item (i + 1) of argv) as integer)
+      end repeat""",
 }
+
+
+def _moves(order: list[int]) -> list[tuple[int, int]]:
+    """The (from, to) moves, each towards the front, that put slides 1..N in `order`."""
+    now, moves = sorted(order), []
+    for to, slide in enumerate(order, start=1):
+        at = now.index(slide) + 1
+        if at != to:
+            moves.append((at, to))
+            now.insert(to - 1, now.pop(at - 1))
+    return moves
 
 
 def _applescript(target: Path, op: str, params: dict) -> None:
@@ -222,6 +239,8 @@ def _applescript(target: Path, op: str, params: dict) -> None:
     args = [str(target)]
     if op == "add":
         args.append(str(-1 if params["after"] is None else params["after"]))
+    elif op == "reorder":
+        args += [str(x) for pair in _moves(params["order"]) for x in pair]
     else:
         args += [str(params["n"]), str(params["to"])]
     script = f"""on run argv
@@ -292,6 +311,8 @@ def _expected(before: list[dict], op: str, p: dict) -> list[dict] | None:
         moved = b.pop(p["n"] - 1)
         b.insert(p["to"] - 1, moved)
         return b
+    if op == "reorder":
+        return [b[n - 1] for n in p["order"]]
     if op == "skip":
         b[p["n"] - 1]["skipped"] = p["skipped"]
         return b
@@ -330,6 +351,13 @@ def _validate(op: str, p: dict, count: int) -> None:
         in_range("to")
         if p["n"] == p["to"]:
             raise SlideOpError("move: source and destination are the same slide")
+    elif op == "reorder":
+        order = p["order"]
+        if (not isinstance(order, (list, tuple)) or any(type(n) is not int for n in order)
+                or sorted(order) != list(range(1, count + 1))):
+            raise SlideOpError(f"order must list every slide 1..{count} exactly once, in the new order")
+        if list(order) == sorted(order):
+            raise SlideOpError("the slides are already in that order")
     else:
         in_range("n")
     if op == "delete" and count <= 1:
@@ -418,8 +446,15 @@ def delete_slide(path, n: int, **kw) -> dict:
     return _run(path, "delete", {"n": n}, **kw)
 
 
-def move_slide(path, n: int, to: int, **kw) -> dict:
-    """Move slide `n` so it ends up at position `to`."""
+def move_slide(path, n: int | None = None, to: int | None = None, *, order: list[int] | None = None, **kw) -> dict:
+    """Move slide `n` so it ends up at position `to`, or give the whole deck a new `order`
+    ([3, 1, 2] = slide 3 first), in one open/save."""
+    if order is not None:
+        if n is not None or to is not None:
+            raise SlideOpError("give slide and to, or order, not both")
+        return _run(path, "reorder", {"order": order}, **kw)
+    if n is None or to is None:
+        raise SlideOpError("give slide and to, or order")
     return _run(path, "move", {"n": n, "to": to}, **kw)
 
 

@@ -83,6 +83,8 @@ def _diff_keynote(a: Path, b: Path) -> dict:
 
     sa, sb = slides(a), slides(b)
     out: dict = {"slides": {"before": len(sa), "after": len(sb)}} if len(sa) != len(sb) else {}
+    if len(sa) == len(sb) and sa != sb and sorted(map(str, map(sorted, sa))) == sorted(map(str, map(sorted, sb))):
+        out["slide_order"] = [next(iter(s), "(no text)") for s in sb][:_MAX]
     gone, new = sum(sa, Counter()) - sum(sb, Counter()), sum(sb, Counter()) - sum(sa, Counter())
     if gone:
         out["text_removed"] = list(gone.elements())[:_MAX]

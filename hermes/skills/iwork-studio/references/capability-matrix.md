@@ -3,7 +3,7 @@
 What each route does, what it refuses, and what it needs. Works with classic
 iWork and the Creator Studio apps. Arabic/RTL content is supported throughout.
 
-## .numbers — numbers-parser 4.19.0 (pure Python, no app needed)
+## .numbers — numbers-parser 4.23.2 (pure Python, no app needed)
 
 | Capability | Status |
 |---|---|
@@ -14,18 +14,21 @@ iWork and the Creator Studio apps. Arabic/RTL content is supported throughout.
 | … in a table with formulas or merged cells | Append only (references wouldn't be rewritten) |
 | Add a table to a sheet / a new sheet; every other table checked unchanged | Supported |
 | Numbers stored exactly (12 stays 12, 0.0003 stays 0.0003) | Supported — exact decimal encoding |
-| Edit one cell (backup → scratch copy → re-parse → atomic swap; every other cell checked unchanged) | Supported |
+| Edit one cell, or up to 2,000 cells of a table in one save (backup → scratch copy → re-parse → atomic swap; every other cell checked unchanged) | Supported |
 | Values stored verbatim (`"$1,234.56"`, Arabic-Indic digits, `=…` text stay strings) | Supported |
+| Real dates, durations, checkboxes and star ratings; clearing a cell or range | Supported |
+| Rename a sheet or table (refused if the name is taken or a formula would break) | Supported |
+| Read by sheet, table or range; big files in pages of at most 200 KB | Supported |
 | Arabic round-trip, file level and rendered PDF | Supported |
 | Cell style: font, size, bold/italic/underline/strike, font colour, fill, alignment, wrap (only requested attributes change) | Supported |
 | Number format: number, currency (ISO code), percentage, scientific, fraction, datetime, text; decimals, separators, negative style | Supported |
 | Borders: all / outline / inner / per side; width, colour, solid/dashes/dots | Supported |
 | Column widths, row heights, header rows/columns | Supported |
 | Merge a range (refused if it would hide data or cross the header edge) | Supported |
-| Formula in a cell (Numbers computes it; every other input checked unchanged) | Supported — needs Numbers + GUI session |
+| Formula in one cell or many in one open/save (Numbers computes them; an error result is reported as an error; every other input checked unchanged) | Supported — needs Numbers + GUI session |
 | Sort body rows by a column (checked to be a pure reorder) | Supported — needs Numbers + GUI session. Tables whose formulas read other rows are refused (Numbers' sort breaks them); `to_new_table` puts a sorted values-only copy in a new table instead |
 | Apply a design kit to a table (header band, fonts incl. Arabic, banding, right-aligned numbers) | Supported — no app needed |
-| Recalculate every formula (Numbers doesn't on open after no-app edits; formulas and inputs checked unchanged) | Supported — needs Numbers + GUI session |
+| Recalculate every formula (Numbers doesn't on open after no-app edits; formulas and inputs checked unchanged; new errors roll back) | Supported — needs Numbers + GUI session |
 | Table styles (named table themes) | Not exposed — neither AppleScript nor the parser |
 | Render-verify (export PDF via Numbers → text-layer check) | Supported — needs Numbers + GUI session |
 | Format-verify (PDF font/size/colour/page size) | Supported — needs the app + GUI session |
@@ -35,7 +38,7 @@ iWork and the Creator Studio apps. Arabic/RTL content is supported throughout.
 Equality bar is semantic (file reopens, full model identical); strict zip
 byte-equality is impossible with IWA protobuf re-encoding.
 
-numbers-parser 4.19 API notes: `d.sheets`/`s.tables` are ItemsList properties
+numbers-parser API notes: `d.sheets`/`s.tables` are ItemsList properties
 (index by int, `.name` lookup); write with `t.write(r, c, val)`; read with
 `t.cell(r, c).value`.
 
@@ -43,7 +46,8 @@ numbers-parser 4.19 API notes: `d.sheets`/`s.tables` are ItemsList properties
 
 | Capability | Status |
 |---|---|
-| Read slide/text-item tree (IWA → YAML) + structural schema hash | Supported |
+| Read slides in deck order (number, layout, text, notes, hidden) | Supported |
+| Unpack the full tree (IWA → YAML) + structural schema hash | Supported |
 | Deck-wide find/replace, `\r`-paragraph aware, `\u06xx` escape-aware | Supported |
 | Structure check on every write (rename-storm gate) + write manifest | Supported |
 | File open/locked in Keynote | `FileLockedError` → AppleScript fallback (`object text` of a text item) |

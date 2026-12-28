@@ -172,7 +172,7 @@ def analyse(style: dict, pages: list[dict]) -> list[dict]:
         if len(title.split()) > _MAX_TITLE_WORDS:
             add(n, "dense", "warning", f"title is {len(title.split())} words; a title states one takeaway", title)
 
-    from numbers_parser.model import FONT_NAME_TO_FAMILY
+    from iwork_studio.fonts import FONT_NAME_TO_FAMILY
 
     families = Counter()
     for sl in style["slides"]:

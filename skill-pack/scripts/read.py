@@ -40,7 +40,7 @@ def main() -> int:
             model = numbers_io.read_numbers(path)
         elif ext == ".key":
             from iwork_studio import keynote_io
-            model = keynote_io.read_key(path)
+            model = keynote_io.read_key(path, schema=True)
         elif ext == ".pages":
             from iwork_studio import pages_io
             model = pages_io.read_pages(path)

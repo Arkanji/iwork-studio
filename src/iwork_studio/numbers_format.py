@@ -2,7 +2,7 @@
 
 Column widths / row heights, number formats, cell styles (font, size, bold,
 italic, underline, strikethrough, colours, alignment, wrap), borders, header
-rows/columns, merges — via numbers-parser 4.19.
+rows/columns, merges — via numbers-parser.
 
 Every op rides the same protected write (`_protected_write`):
   1. GATE-CHART refusal; target sheet/table + range resolved and bounds-checked
@@ -17,7 +17,7 @@ Every op rides the same protected write (`_protected_write`):
        - the requested formatting reads back exactly
   6. os.replace (atomic) — on any mismatch the target is untouched
 
-Field note (probe, numbers-parser 4.19): assigning attributes on `cell.style`
+Field note (probe): assigning attributes on `cell.style`
 in place is silently NOT saved. Styles are therefore applied by deriving a new
 named style from the cell's current style plus the requested overrides.
 """
@@ -38,8 +38,12 @@ from iwork_studio.backups import backup_dir_for as _bdir_for
 from iwork_studio.numbers_io import (
     CellRefError,
     ChartRefusalError,
+    StyleCache,
     WriteVerificationError,
+    _all_row_heights,
+    _jsonable,
     _parse_ref,
+    error_text,
     _prune_backups,
     _resolve_cell,
     _versioned_backup,
@@ -147,10 +151,8 @@ def _border_snap(cell: Any) -> dict | None:
     return out
 
 
-def _cell_snap(cell: Any) -> dict:
-    v = cell.value
-    if hasattr(v, "isoformat"):
-        v = v.isoformat()
+def _cell_snap(cell: Any, style: Any = None) -> dict:
+    v = error_text(cell) or _jsonable(cell.value)
     try:
         fv = cell.formatted_value
     except Exception:  # noqa: BLE001
@@ -158,17 +160,25 @@ def _cell_snap(cell: Any) -> dict:
     return {
         "value": v,
         "formula": cell.formula if cell.is_formula else None,
-        "style": _style_snap(cell.style),
+        "style": style or _style_snap(cell.style),
         "format": (type(cell).__name__, None if fv is None else str(fv)),
         "border": _border_snap(cell),
     }
 
 
 def _table_snap(tb: Any) -> dict:
+    style_of, snaps = StyleCache(tb), {}
+
+    def snap(cell: Any) -> dict:
+        style = style_of(cell)
+        if id(style) not in snaps:  # style_of keeps the styles alive, so their ids stay unique
+            snaps[id(style)] = _style_snap(style)
+        return _cell_snap(cell, snaps[id(style)])
+
     return {
-        "cells": {(r, c): _cell_snap(tb.cell(r, c)) for r in range(tb.num_rows) for c in range(tb.num_cols)},
+        "cells": {(r, c): snap(tb.cell(r, c)) for r in range(tb.num_rows) for c in range(tb.num_cols)},
         "widths": [tb.col_width(c) for c in range(tb.num_cols)],
-        "heights": [tb.row_height(r) for r in range(tb.num_rows)],
+        "heights": _all_row_heights(tb._model, tb._table_id),
         "headers": (tb.num_header_rows, tb.num_header_cols),
         "merges": sorted(str(m) for m in tb.merge_ranges),
         "shape": (tb.num_rows, tb.num_cols),

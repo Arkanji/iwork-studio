@@ -84,7 +84,7 @@ def test_set_formula_recalculates_first(book, monkeypatch):
     monkeypatch.setattr(app_ops, "_edit_in_app", fake)
     with pytest.raises(RuntimeError):
         app_ops.set_formula(book, "B4", "=1")
-    assert seen["body"].index("cells[i].value = fs[i]") < seen["body"].index("byName(params.ref)")
+    assert seen["body"].index("cells[i].value = fs[i]") < seen["body"].index("params.formulas")
 
 
 def test_recalculate_ok(book, monkeypatch):
@@ -116,8 +116,8 @@ def test_formula_body_targets_the_named_cell(book, monkeypatch):
     monkeypatch.setattr(app_ops, "_edit_in_app", fake)
     with pytest.raises(RuntimeError):
         app_ops.set_formula(book, "R4C2", "=SUM(B2:B3)")
-    assert seen["kind"] == "Numbers" and seen["ref"] == "B4" and seen["sheet"] == "S" and seen["table"] == "T"
-    assert "byName(params.ref)" in seen["body"]
+    assert seen["kind"] == "Numbers" and seen["formulas"] == [["B4", "=SUM(B2:B3)"]] and seen["sheet"] == "S" and seen["table"] == "T"
+    assert "tb.cells.byName(ref).value = f" in seen["body"]
 
 
 

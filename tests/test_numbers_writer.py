@@ -5,7 +5,7 @@ Gates:
   Strict zip byte-equality is unachievable: numbers-parser re-encodes IWA
   protobuf on write (+1,632 B on unmodified save).
   Pinned interpretation — do not re-litigate.
-- GATE-AR: Arabic round-trip ('أحمد') passes byte-exact on 4.19.0.
+- GATE-AR: Arabic round-trip ('أحمد') passes byte-exact.
 - GATE-CHART: writer refuses chart-container files (accepted scope cut).
 - B6: render-verify loop runs only under Aqua; fails loud otherwise.
 """

@@ -264,9 +264,9 @@ def _structural(path, sheet, table, axis: str, op: str, at: int | None, count: i
         return {"check": check, "summary": {"what": axis, "op": op, "at": pos + 1, "count": count}}
 
     out = _protected_write(path, sheet, table, f"{op}_{axis}", plan, structural=True, **kw)
-    from iwork_studio.numbers_io import recalc_note
+    from iwork_studio.numbers_io import count_formulas, recalc_note
 
-    return {**out, **recalc_note(read_numbers(out["file"]))}
+    return {**out, **recalc_note(count_formulas(out["file"]))}
 
 
 def insert(path, what: str, count: int = 1, at: int | None = None, values: list[list] | None = None,

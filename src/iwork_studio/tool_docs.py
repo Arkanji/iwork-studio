@@ -49,8 +49,27 @@ PARAMS: dict[str, dict[str, str]] = {
         "assert_text": "Text that must be visibly rendered; for Arabic, one word.",
         "expected_pages": "Expected page (or slide) count; omit to skip that check.",
     },
-    "numbers_edit_cell": {"value": "New value: a number stays a number, text stays text exactly (Arabic too); null clears. "
-                                   "For a formula use numbers_set_formula."},
+    "iwork_read": {
+        "sheet": "Numbers: read only this sheet.",
+        "table": "Numbers: read only this table.",
+        "range": 'Numbers: cells to read, e.g. "A1:H200" (with sheet and table if there are several). Keynote: slides, '
+                 'e.g. "3" or "3:8". Use next_range from a truncated reply to continue.',
+        "limit": "Most cells (Numbers, default 2000) or slides (Keynote, default 200) to return.",
+        "details": "Numbers: true = list every non-empty cell with its style as well. Much larger; default false.",
+    },
+    "numbers_edit_cell": {
+        "value": "New value: a number stays a number, text stays text exactly (Arabic too); null empties the cell. "
+                 "For a formula use numbers_set_formula.",
+        "type": 'text | number | date ("2026-10-12" or "2026-10-12T14:30") | duration ("1:30:00" or seconds) | '
+                "checkbox (true/false) | rating (0 to 5 stars). Omit to keep the value as given.",
+    },
+    "numbers_edit_cells": {
+        "cells": 'Cell → value: {"B2": 10, "C3": "text", "E2:E9": null}. null empties a cell or a range. For a date, '
+                 'duration, checkbox or rating: {"value": "2026-10-12", "type": "date"} (types as in numbers_edit_cell).',
+    },
+    "numbers_rename": {"to": "The new name; it must not be taken.",
+                       "sheet": "The sheet to rename, or the sheet that holds the table.",
+                       "table": "The table to rename; omit to rename the sheet."},
     "numbers_set_dimensions": {
         "columns": 'Column widths in points by letter, e.g. {"A": 160, "C": 90}.',
         "rows": 'Row heights in points by 1-based row number, e.g. {"1": 32}.',
@@ -113,7 +132,15 @@ PARAMS: dict[str, dict[str, str]] = {
         "table": "Name for the new table.",
         "numbers": "true = plain numbers become numbers; false = keep every cell as text.",
     },
-    "numbers_set_formula": {"formula": 'The formula, starting with "=", e.g. "=SUM(B2:B9)".'},
+    "numbers_set_formula": {
+        "ref": 'The cell for one formula, e.g. "D10"; omit when using cells.',
+        "formula": 'The formula, starting with "=", e.g. "=SUM(B2:B9)". On a Mac that writes decimals with a comma, '
+                   'separate arguments with ";".',
+        "cells": 'Several formulas in one go: {"D10": "=SUM(D2:D9)", "E10": "=SUM(E2:E9)"}.',
+        "allow_errors": "false = roll back if a formula gives an error; true (default) = keep it and report the error.",
+    },
+    "numbers_recalculate": {"allow_errors": "true = keep the file even if a formula turns into an error; default false "
+                                            "rolls back and names the cells."},
     "numbers_sort": {"column": 'Column letter to sort by, e.g. "C".', "descending": "true = largest/last first.",
                      "to_new_table": "true = leave the table as it is and put a sorted copy of its values (no "
                                      "formulas) in a new table on the same sheet. Use it when the table's formulas "
@@ -124,8 +151,13 @@ PARAMS: dict[str, dict[str, str]] = {
     "pages_replace_all": {"find": "Text to find, exactly.", "replace": "Replacement text."},
     "pages_set_body": {"body": "The new body text; paragraphs separated by newlines. Resets body formatting."},
     "iwork_restore_backup": {"backup": "Backup name from iwork_list_backups."},
-    "keynote_add_slide": {"after": "Insert after this slide number; 0 = make it the first slide; omit = at the end."},
-    "keynote_move_slide": {"slide": "The slide to move, 1-based.", "to": "Where it should end up, 1-based."},
+    "keynote_add_slide": {"after": "Insert after this slide number; 0 = make it the first slide; omit = at the end.",
+                          "layout": "Layout name (from keynote_inspect_style); omit for a title-and-bullets layout.",
+                          "title": "Title text.", "body": "Body text: a string, or a list of bullets.",
+                          "notes": "Presenter notes."},
+    "keynote_move_slide": {"slide": "The slide to move, 1-based.", "to": "Where it should end up, 1-based.",
+                           "order": "The whole deck's new order instead: every current slide number once, e.g. "
+                                    "[3, 1, 2] puts slide 3 first."},
     "keynote_skip_slide": {"skipped": "true = hide the slide in the slideshow; false = show it again."},
     "keynote_set_presenter_notes": {"notes": "The presenter notes text (replaces existing notes)."},
     "iwork_export": {
@@ -271,15 +303,21 @@ USAGE = {
     "numbers_create": "Use to make a new Numbers file when you have the rows. From a CSV file use numbers_import_csv; to "
                       "add a table to an existing file use numbers_add_table.",
     "numbers_import_csv": "Use when the data is in a CSV/TSV file. When you already have the rows use numbers_create.",
-    "numbers_edit_cell": "Use to set one value. For a formula use numbers_set_formula; to add whole rows use numbers_insert "
+    "numbers_edit_cell": "Use to set one value; for two or more use numbers_edit_cells, which is one save "
+                         "instead of many. For a formula use numbers_set_formula; to add whole rows use numbers_insert "
                          "with values; for how a number displays use numbers_set_number_format.",
-    "numbers_set_formula": "Use for a cell that calculates (=SUM…); Numbers computes the result. For a plain value use "
+    "numbers_edit_cells": "Use to set several values at once, clear a range, or fill dates and checkboxes. For one value "
+                          "numbers_edit_cell is enough; to add new rows use numbers_insert with values; for formulas "
+                          "use numbers_set_formula with cells.",
+    "numbers_rename": "Use to rename a sheet or a table. Not for headers or labels inside cells (numbers_edit_cell).",
+    "numbers_set_formula": "Use for cells that calculate (=SUM…), one or many in one call; Numbers "
+                           "computes the result. For a plain value use "
                            "numbers_edit_cell. Needs the Numbers app.",
     "numbers_recalculate": "Use only after a no-app edit returned formulas_need_recalc, so totals are current. Not needed "
                            "after numbers_set_formula, which recalculates itself.",
     "numbers_insert": "Use to add rows or columns to an existing table (optionally filled). For a separate table use "
                       "numbers_add_table. In tables with formulas only appending works; do mid-table inserts in Numbers.",
-    "numbers_delete": "Use to remove rows or columns. Not for clearing values (use numbers_edit_cell with null). Refused "
+    "numbers_delete": "Use to remove rows or columns. Not for clearing values (use numbers_edit_cells with null). Refused "
                       "in tables with formulas or merges; undo with iwork_restore_backup.",
     "numbers_add_table": "Use for a new, separate table on a sheet or a new sheet. To grow an existing table use "
                          "numbers_insert.",
@@ -311,13 +349,15 @@ USAGE = {
                             "slide's title or body use keynote_set_slide_text.",
     "keynote_list_slides": "Use before slide operations to see slide numbers, text, notes and hidden state. For fonts and "
                            "layouts use keynote_inspect_style.",
-    "keynote_add_slide": "Use for a new blank slide in an existing deck. To copy a slide use keynote_duplicate_slide; for a "
+    "keynote_add_slide": "Use for a new slide in an existing deck; give its layout, title, "
+                         "body and notes in the same call. To copy a slide use keynote_duplicate_slide; for a "
                          "whole new deck use keynote_build_deck.",
     "keynote_duplicate_slide": "Use to copy an existing slide (layout and content). For a blank slide use "
                                "keynote_add_slide.",
     "keynote_delete_slide": "Use to remove a slide for good (the last slide can't be deleted). To keep it but hide it "
                             "in the slideshow use keynote_skip_slide.",
-    "keynote_move_slide": "Use to reorder slides. To copy a slide to a new position, duplicate it first with "
+    "keynote_move_slide": "Use to reorder slides; for more than one move give the "
+                          "whole order at once. To copy a slide to a new position, duplicate it first with "
                           "keynote_duplicate_slide.",
     "keynote_skip_slide": "Use to hide or show a slide in the slideshow without deleting it. To remove it use "
                           "keynote_delete_slide.",

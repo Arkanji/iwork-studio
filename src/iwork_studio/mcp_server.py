@@ -60,6 +60,14 @@ iWork Studio reads and edits Apple Numbers (.numbers), Keynote (.key) and Pages
   work on them and check every chart is kept. keynote_add_chart adds a chart;
   Numbers and Pages charts aren't created (not reliably scriptable). Never
   work around a refusal; tell the user.
+- Work in batches: numbers_edit_cells and numbers_set_formula take many cells in
+  one call, keynote_add_slide takes the whole slide, keynote_move_slide takes the
+  whole new order. Each call opens and checks the file again, so one big call is
+  much faster than many small ones.
+- iwork_read returns at most 200 KB. If truncated is true, continue with
+  range = next_range, or ask only for the range you need.
+- An "error" in a formula result (#DIV/0!, #REF!) is a problem to fix or report,
+  not a finished job.
 - Numbers doesn't recalculate formulas when it opens a file changed without it.
   If a no-app edit returns formulas_need_recalc, call numbers_recalculate (Mac)
   so totals are current, or tell the user to.
@@ -183,6 +191,8 @@ _HINTS = {
     "CreatorStudioUnverifiedError": "only the Creator Studio app is installed and it is not verified yet",
     "SlideOpsDisabledError": "slide ops are switched off on this machine",
     "FormatError": "fix the request (range, colour as #RRGGBB, option names) and try again",
+    "CellValueError": "fix the value, type or name and call again; nothing was written",
+    "FormulaErrorsError": "tell the user which cells turn into errors; fix the inputs or the formula first",
     "CellRefError": "the cell/range is outside the table; check with numbers_inspect_format",
     "FormatMismatch": "the rendered file does not show that formatting",
     "ThemeError": "fix the request: check names with keynote_list_themes / keynote_inspect_style",
@@ -302,18 +312,20 @@ def iwork_samples(folder: str) -> dict[str, Any]:
 
 
 @mcp.tool(annotations=READ)
-def iwork_read(path: str) -> dict[str, Any]:
-    """Read a .numbers, .key or .pages file into JSON (.pages needs the Pages app and a GUI session)."""
+def iwork_read(path: str, sheet: str | None = None, table: str | None = None, range: str | None = None,
+               limit: int | None = None, details: bool = False) -> dict[str, Any]:
+    """Read a .numbers, .key or .pages file into JSON. Numbers: each table's rows of values, plus its formulas, errors and merges by cell. Keynote: slides in order with number, layout, text and notes. A big file comes in pages of at most 200 KB: when truncated is true, call again with range = next_range. Pages needs the Pages app and a GUI session."""
     p = _path(path, ".numbers", ".key", ".pages")
     ext = p.suffix.lower()
     if ext == ".numbers":
         from iwork_studio import numbers_io
 
-        return _call(numbers_io.read_numbers, p)
+        return _call(numbers_io.read_range, p, sheet=sheet, table=table, rng=range,
+                     limit=limit or numbers_io.READ_CELLS, details=details)
     if ext == ".key":
         from iwork_studio import keynote_io
 
-        return _call(keynote_io.read_key, p)
+        return _call(keynote_io.read_deck, p, slides=range, limit=limit or keynote_io.READ_SLIDES)
     from iwork_studio import pages_io
 
     return _call(pages_io.read_pages, p)
@@ -383,16 +395,35 @@ def iwork_verify_render(path: str, assert_text: str, expected_pages: int | None 
 def numbers_edit_cell(
     path: str,
     ref: str,
-    value: str | int | float | bool,
+    value: str | int | float | bool | None,
+    type: str | None = None,
     sheet: str | None = None,
     table: str | None = None,
     dry_run: bool = False,
 ) -> dict[str, Any]:
-    """Set one cell (e.g. ref "B2") in a .numbers file. Backed up, verified, atomic; every other cell is checked unchanged. dry_run=true previews the change on a copy without touching the file."""
+    """Set one cell (e.g. ref "B2") in a .numbers file; null empties it, type="date" writes a real date. Backed up, verified, atomic; every other cell is checked unchanged. dry_run=true previews the change on a copy without touching the file."""
     from iwork_studio import numbers_io
 
     p = _path(path, ".numbers")
-    return _write(dry_run, numbers_io.edit_cell, p, ref, value, sheet=sheet, table=table)
+    return _write(dry_run, numbers_io.edit_cell, p, ref, value, type=type, sheet=sheet, table=table)
+
+
+@mcp.tool(annotations=WRITE)
+def numbers_edit_cells(path: str, cells: dict[str, Any], sheet: str | None = None, table: str | None = None,
+                       dry_run: bool = False) -> dict[str, Any]:
+    """Set up to 2,000 cells of one table in one call: {"B2": 10, "C3": "text", "D4": {"value": "2026-10-12", "type": "date"}, "E2:E9": null}. One backup and one save; every written cell is read back and everything else is checked unchanged. If one cell is wrong, nothing is written. No app needed. dry_run=true previews the change on a copy without touching the file."""
+    from iwork_studio import numbers_io
+
+    return _write(dry_run, numbers_io.edit_cells, _path(path, ".numbers"), cells, sheet=sheet, table=table)
+
+
+@mcp.tool(annotations=WRITE)
+def numbers_rename(path: str, to: str, sheet: str | None = None, table: str | None = None,
+                   dry_run: bool = False) -> dict[str, Any]:
+    """Rename a table (give table, and sheet when there are several) or a sheet (give only sheet). Refused if the name is taken or a formula would break; formulas that use the old name follow the new one. No app needed. dry_run=true previews the change on a copy without touching the file."""
+    from iwork_studio import numbers_io
+
+    return _write(dry_run, numbers_io.rename, _path(path, ".numbers"), to, sheet=sheet, table=table)
 
 
 # ── Numbers formatting (file-level, no app needed) ───────────────────────────
@@ -560,9 +591,14 @@ def _slide_tool(op: str) -> bool:
 if _slide_tool("add"):
 
     @mcp.tool(annotations=WRITE)
-    def keynote_add_slide(path: str, after: int | None = None, dry_run: bool = False) -> dict[str, Any]:
-        """Insert a slide after slide number `after` (0 = first, omit = end). Every other slide is verified unchanged. dry_run=true previews the change on a copy without touching the file."""
-        return _write(dry_run, keynote_slides.add_slide, _path(path, ".key"), after=after)
+    def keynote_add_slide(path: str, after: int | None = None, layout: str | None = None, title: str | None = None,
+                          body: str | list[str] | None = None, notes: str | None = None,
+                          dry_run: bool = False) -> dict[str, Any]:
+        """Insert a slide after slide number `after` (0 = first, omit = end), with its layout, title, body and presenter notes in the same call. Every other slide is verified unchanged. dry_run=true previews the change on a copy without touching the file."""
+        from iwork_studio import keynote_deck
+
+        return _write(dry_run, keynote_deck.add_slide, _path(path, ".key"), after=after, layout=layout, title=title,
+                      body=body, notes=notes)
 
 
 if _slide_tool("duplicate"):
@@ -584,9 +620,10 @@ if _slide_tool("delete"):
 if _slide_tool("move"):
 
     @mcp.tool(annotations=WRITE)
-    def keynote_move_slide(path: str, slide: int, to: int, dry_run: bool = False) -> dict[str, Any]:
-        """Move slide number `slide` so it ends up at position `to` (both 1-based). dry_run=true previews the change on a copy without touching the file."""
-        return _write(dry_run, keynote_slides.move_slide, _path(path, ".key"), slide, to)
+    def keynote_move_slide(path: str, slide: int | None = None, to: int | None = None,
+                           order: list[int] | None = None, dry_run: bool = False) -> dict[str, Any]:
+        """Move slide number `slide` so it ends up at position `to` (both 1-based), or reorder the whole deck in one call with order=[3, 1, 2] (every slide number once, in the new order). dry_run=true previews the change on a copy without touching the file."""
+        return _write(dry_run, keynote_slides.move_slide, _path(path, ".key"), slide, to, order=order)
 
 
 if _slide_tool("skip"):
@@ -798,20 +835,22 @@ def iwork_create(path: str, template: str | None = None) -> dict[str, Any]:
 
 
 @mcp.tool(annotations=WRITE)
-def numbers_set_formula(path: str, ref: str, formula: str, sheet: str | None = None,
-                        table: str | None = None, dry_run: bool = False) -> dict[str, Any]:
-    """Put a formula in one cell, e.g. ref "D10", formula "=SUM(D2:D9)"; Numbers computes it and the result is returned. Every other cell's input is verified unchanged. Needs macOS + Numbers, file closed. dry_run=true previews the change on a copy without touching the file."""
+def numbers_set_formula(path: str, ref: str | None = None, formula: str | None = None,
+                        cells: dict[str, str] | None = None, sheet: str | None = None, table: str | None = None,
+                        allow_errors: bool = True, dry_run: bool = False) -> dict[str, Any]:
+    """Put a formula in one cell, e.g. ref "D10", formula "=SUM(D2:D9)", or several in one go with cells={"D10": "=SUM(D2:D9)", "E10": "=SUM(E2:E9)"}; Numbers computes them and the results are returned, with an error such as #DIV/0! reported as error. Every other cell's input is verified unchanged. Needs macOS + Numbers, file closed. dry_run=true previews the change on a copy without touching the file."""
     from iwork_studio import app_ops
 
-    return _write(dry_run, app_ops.set_formula, _path(path, ".numbers"), ref, formula, sheet=sheet, table=table)
+    return _write(dry_run, app_ops.set_formula, _path(path, ".numbers"), ref, formula, cells=cells, sheet=sheet,
+                  table=table, allow_errors=allow_errors)
 
 
 @mcp.tool(annotations=WRITE)
-def numbers_recalculate(path: str, dry_run: bool = False) -> dict[str, Any]:
-    """Make Numbers recompute every formula from the current values. Numbers keeps showing a formula's old result after edits made without it (numbers_edit_cell, numbers_insert…), so run this after those when the file has formulas — their result says so (formulas_need_recalc). Formulas and inputs are verified unchanged. Needs macOS + Numbers, file closed. dry_run=true previews the change on a copy without touching the file."""
+def numbers_recalculate(path: str, allow_errors: bool = False, dry_run: bool = False) -> dict[str, Any]:
+    """Make Numbers recompute every formula from the current values. Numbers keeps showing a formula's old result after edits made without it (numbers_edit_cell, numbers_insert…), so run this after those when the file has formulas — their result says so (formulas_need_recalc). Formulas and inputs are verified unchanged; if a formula turns into an error the file is rolled back, unless allow_errors=true. Needs macOS + Numbers, file closed. dry_run=true previews the change on a copy without touching the file."""
     from iwork_studio import app_ops
 
-    return _write(dry_run, app_ops.recalculate, _path(path, ".numbers"))
+    return _write(dry_run, app_ops.recalculate, _path(path, ".numbers"), allow_errors=allow_errors)
 
 
 @mcp.tool(annotations=WRITE)

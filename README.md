@@ -21,7 +21,7 @@ Every change is backed up, verified and undoable, and anything risky is refused,
 |:--|:--|:--|
 | Backup → change a copy → re-read and compare → atomic swap. Open files are left alone. One call undoes any change. | Turn a spreadsheet into a Keynote deck with chart and table slides in your brand kit, then review it as rendered. | Arabic and right-to-left text round-trip exactly, in every app and every export. |
 
-[**Install**](#install) · [Try it](#just-ask-in-english-or-arabic) · [Safety](#the-safety-model) · [What it can do](#what-it-can-do) · [All tools](#all-65-tools) · [For AI agents](#for-ai-agents) · [Changelog](https://github.com/Arkanji/iwork-studio/blob/main/CHANGELOG.md)
+[**Install**](#install) · [Try it](#just-ask-in-english-or-arabic) · [Safety](#the-safety-model) · [What it can do](#what-it-can-do) · [All tools](#all-67-tools) · [For AI agents](#for-ai-agents) · [Changelog](https://github.com/Arkanji/iwork-studio/blob/main/CHANGELOG.md)
 
 <br>
 
@@ -166,7 +166,7 @@ backup → change a scratch copy → re-open it and compare → atomic swap
 - Values are kept as typed: Arabic-Indic digits (`١٢٣`), `"$1,234.56"` and `=…` text stay text. Pass a real number when you want a number.
 - When checking a rendered PDF, assert **one** Arabic word. PDF text layers reorder multi-word RTL text.
 
-## All 65 tools
+## All 67 tools
 
 Writes are marked destructive and reads read-only, so clients can ask before writing. Every write that changes an existing file takes `dry_run=true` for a preview. Every tool has a title, every parameter a description, and every tool says when to use it instead of its siblings. Need fewer? Load only some toolsets (see *Load less* under [Install](#install)).
 
@@ -176,7 +176,7 @@ Writes are marked destructive and reads read-only, so clients can ask before wri
 | Tool | What it does |
 |---|---|
 | `iwork_capabilities` | What this machine can do: apps, GUI session, which routes work |
-| `iwork_read` | Any `.numbers` / `.key` / `.pages` → JSON |
+| `iwork_read` | Any `.numbers` / `.key` / `.pages` → JSON. By sheet, table, range or slides; big files come in pages the AI can take in |
 | `iwork_find` | Find iWork files by kind and name (Spotlight on a Mac) |
 | `iwork_samples` | Copy sample files (synthetic sales data, English and Arabic) to try it with nothing of your own |
 | `iwork_metadata` · `iwork_thumbnail` | Template, app builds, format version, slide count · the stored preview image |
@@ -192,13 +192,14 @@ Writes are marked destructive and reads read-only, so clients can ask before wri
 </details>
 
 <details>
-<summary><b>Numbers</b> (17)</summary>
+<summary><b>Numbers</b> (19)</summary>
 
 | Tool | What it does |
 |---|---|
 | `numbers_create` · `numbers_import_csv` | New file from rows of data · from a CSV/TSV |
-| `numbers_edit_cell` | Set one cell |
-| `numbers_set_formula` | Put a formula in a cell; Numbers computes it |
+| `numbers_edit_cell` · `numbers_edit_cells` | Set one cell · up to 2,000 in one save. Text, numbers, real dates, durations, checkboxes, star ratings, or clear |
+| `numbers_rename` | Rename a sheet or a table; formulas follow |
+| `numbers_set_formula` | Put formulas in one cell or many; Numbers computes them, and an error like `#DIV/0!` is reported as an error |
 | `numbers_recalculate` | Have Numbers recompute every formula after edits made without it |
 | `numbers_insert` · `numbers_delete` | Rows or columns, anywhere |
 | `numbers_add_table` | New table on a sheet, or on a new sheet |
@@ -223,7 +224,7 @@ Writes are marked destructive and reads read-only, so clients can ask before wri
 | `keynote_apply_design` | Restyle every slide from a design kit |
 | `keynote_replace_text` | Find/replace on every slide, formatting untouched |
 | `keynote_list_slides` | Every slide's text, notes, hidden state and chart count |
-| `keynote_add_slide` · `keynote_duplicate_slide` · `keynote_delete_slide` · `keynote_move_slide` · `keynote_skip_slide` | Slide operations |
+| `keynote_add_slide` · `keynote_duplicate_slide` · `keynote_delete_slide` · `keynote_move_slide` · `keynote_skip_slide` | Slide operations. Add takes layout, title, body and notes in one call; move takes one slide or the whole new order |
 | `keynote_set_presenter_notes` | Presenter notes |
 | `keynote_list_themes` · `keynote_inspect_style` | Available themes · a deck's theme, layouts and text styling |
 | `keynote_set_theme` · `keynote_set_slide_layout` · `keynote_format_text` | Theme · one slide's layout · one text item's font, size, colour |

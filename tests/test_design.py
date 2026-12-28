@@ -32,7 +32,7 @@ def test_every_kit_meets_wcag_aa(name):
 
 
 def test_numbers_knows_every_kit_family():
-    from numbers_parser.model import FONT_FAMILY_TO_NAME
+    from iwork_studio.fonts import FONT_FAMILY_TO_NAME
 
     for k in design.KITS.values():
         assert k["fonts"]["family"] in FONT_FAMILY_TO_NAME and k["fonts"]["family_ar"] in FONT_FAMILY_TO_NAME

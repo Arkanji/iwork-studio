@@ -250,7 +250,7 @@ def _norm_hex(c) -> str | None:
 
 def _ps_names(family: str) -> tuple[str | None, str | None]:
     """(regular, bold) PostScript names for a font family, from Numbers' font list."""
-    from numbers_parser.model import FONT_FAMILY_TO_NAME, FONT_NAME_TO_FAMILY
+    from iwork_studio.fonts import FONT_FAMILY_TO_NAME, FONT_NAME_TO_FAMILY
 
     regular = FONT_FAMILY_TO_NAME.get(family)
     names = [n for n, f in FONT_NAME_TO_FAMILY.items() if f == family]
@@ -260,7 +260,7 @@ def _ps_names(family: str) -> tuple[str | None, str | None]:
 
 
 def _family_of(ps: str | None) -> str | None:
-    from numbers_parser.model import FONT_NAME_TO_FAMILY
+    from iwork_studio.fonts import FONT_NAME_TO_FAMILY
 
     return FONT_NAME_TO_FAMILY.get(ps) if ps else None
 
