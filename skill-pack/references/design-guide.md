@@ -20,7 +20,12 @@ Principles paraphrased from Impeccable (Paul Bakaus, Apache-2.0) and UI/UX Pro M
 
 Kits: **executive** (calm corporate) · **banking** (navy + gold) · **classic** (serif, boards
 and formal reports) · **teal** (fresh) · **analytics** (data-forward) · **midnight** (dark stage,
-mint accent). All fonts ship with macOS, Arabic included (Geeza Pro, Damascus, Al Nile).
+mint accent) · **manuscript** (warm paper, essays and research) · **ledger** (light, precise, product
+and fintech) · **console** (black, monospaced, technical talks) · **launch** (one big message) ·
+**diwan** (Arabic first, Kufi, institutions) · **majlis** (Arabic first, Naskh on cream, culture and
+events). `use_for` in the kit list says when to pick each. All fonts ship with macOS, Arabic included.
+A new deck also gets the kit's motif (a pattern on covers, a thin strip on other slides) where no
+text is in the way; restyling an existing deck never adds pictures.
 
 ## Slides
 
@@ -28,8 +33,8 @@ mint accent). All fonts ship with macOS, Arabic included (Geeza Pro, Damascus, A
   topic ("Revenue").
 - **Few words.** Aim for 30 words or fewer per slide; 3–5 bullets, each one line. Move the rest
   to presenter notes (`notes` in the outline).
-- **Big contrast in size.** The kits use 88 pt titles on title slides, 52 pt titles and 28 pt
-  body on content slides. Don't shrink text to fit — cut words or split the slide.
+- **Big contrast in size.** On a 1080-high slide the kits use titles of 88 pt or more on title
+  slides, 52 pt or more on content slides, and body text from 28 pt. Don't shrink text to fit — cut words or split the slide.
 - **Structure the deck as a story.** A reliable spine: hook → problem → insight → proof (numbers)
   → plan → ask. For reviews: where we are → what changed → what's next → decisions needed.
 - **Charts:** one message per chart. Pie ≤ 6 slices; grouped bars ≤ 4 series and ≤ 8 categories;
@@ -59,7 +64,10 @@ mint accent). All fonts ship with macOS, Arabic included (Geeza Pro, Damascus, A
 
 ## Arabic
 
-- Kits switch to the Arabic font automatically for Arabic text (per text box / cell).
+- Kits switch to the Arabic font automatically for Arabic text (per text box / cell). For a deck
+  that is mainly Arabic, start with **diwan** or **majlis**. Arabic table columns run from the right.
+- Keynote can't be told to right-align slide text by script. Tell the user to select the text and
+  pick right alignment in Keynote (Format › Text) for Arabic titles and bullets that start on the left.
 - New Pages paragraphs are written left-to-right; tell the user to set right-to-left in Pages
   (Format › Text) if the result shows `arabic_paragraphs_left_to_right`.
 - When checking a render, assert one Arabic word.

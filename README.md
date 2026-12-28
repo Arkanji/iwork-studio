@@ -120,7 +120,7 @@ On purpose, so it never breaks a file:
 
 ## Designed, not just edited
 
-Six **design kits** turn a plain deck or table into something you'd present: a font pair (Latin + Arabic, all bundled with macOS — nothing to install), a restrained palette checked for WCAG contrast, and a type scale.
+Twelve **design kits** turn a plain deck or table into something you'd present: a font pair (Latin + Arabic, all bundled with macOS — nothing to install), a restrained palette checked for WCAG contrast, and a type scale.
 
 | Kit | Feel |
 |---|---|
@@ -130,6 +130,12 @@ Six **design kits** turn a plain deck or table into something you'd present: a f
 | `teal` | Fresh and confident: deep teal |
 | `analytics` | Data-forward: strong blue, amber highlights |
 | `midnight` | Dark stage: near-black slides, white titles, mint accent |
+| `manuscript` | Warm paper: ink serif headings, for essays and research |
+| `ledger` | Light and precise: large thin headings, violet accent |
+| `console` | Black canvas: monospaced headings, for demos and technical talks |
+| `launch` | One idea at full volume: heavy headings, one orange signal |
+| `diwan` | Arabic first: Kufi headings, deep green, a gold star pattern |
+| `majlis` | Arabic first: Naskh on cream paper, burgundy arches |
 
 Build with one (`keynote_build_deck(..., kit="midnight")`), restyle anything (`keynote_apply_design`, `numbers_apply_design`), or bring your brand as colours and fonts — contrast is checked. Agents also get a [design guide](https://github.com/Arkanji/iwork-studio/blob/main/skill-pack/references/design-guide.md): one idea per slide, titles that state the takeaway, right-aligned numbers, restrained colour.
 

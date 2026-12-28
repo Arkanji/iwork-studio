@@ -155,7 +155,9 @@ PARAMS: dict[str, dict[str, str]] = {
     "iwork_save_design_kit": {
         "name": 'Name to save under, e.g. "Acme" (letters, digits, spaces, - or _; not a preset name).',
         "kit": '{"fonts": {...}, "colors": {...}, "theme": "...", "background": "#RRGGBB", "base": "<preset>"} '
-               "or a preset name to copy.",
+               "or a preset name to copy. Optional: colors.subtitle (a cover's second line), arabic_scale "
+               '(1 to 1.6), motif {"style": "solid|slope|dots|stars|arches", "color": "#RRGGBB", "detail": "#RRGGBB"} '
+               "(drawn on new decks).",
         "overwrite": "true = replace a saved kit with the same name.",
     },
     "iwork_delete_design_kit": {"name": "Name of the saved kit to delete (presets can't be deleted)."},
