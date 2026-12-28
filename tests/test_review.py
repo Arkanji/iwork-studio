@@ -146,3 +146,10 @@ def test_table_cells_are_not_read_as_title_overflow():
     assert review.analyse(st, [pg]) == []
     st["slides"][0]["tables"] = []
     assert kinds(review.analyse(st, [pg])) != []
+
+
+def test_bullets_spelled_with_the_titles_letters_are_not_its_overflow():
+    title, bullet = "ثلاث خطوات غطّت تكلفتها", "خفض الكلفة"
+    st = _style({"items": [_box(title + " " + bullet, 100, 80, 1700, 160), _box(bullet + "\r" + "تسعير", 100, 300, 1700, 600)]})
+    pg = _page(_line(title, 900, 100, 1790, 180, 72), _line(bullet, 1400, 420, 1790, 470, 50))
+    assert review.analyse(st, [pg]) == []

@@ -107,11 +107,14 @@ def _as_literal(v) -> str:
     return _as_number(v)
 
 
+_NUMBER_TEXT = re.compile(r"^\s*[+\-−]?[\d.,\u0660-\u066C]+\s*[%\u066A]?\s*$")  # "+18%", "1,200"
+
+
 def _numeric_cols(rows: list[list], h: int) -> set[int]:
     cols = set()
     for c in range(len(rows[0])):
         vals = [r[c] for r in rows[h:] if r[c] is not None]
-        if vals and sum(_is_num(v) for v in vals) >= len(vals) / 2:
+        if vals and sum(_is_num(v) or (isinstance(v, str) and bool(_NUMBER_TEXT.match(v))) for v in vals) >= len(vals) / 2:
             cols.add(c)
     return cols
 

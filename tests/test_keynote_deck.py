@@ -377,5 +377,7 @@ def test_table_place_fills_the_content_width_under_the_title():
     many = kd._table_place(style, 1, 30)
     x, y, w, h = kd._content_area(style, 1)
     assert (x, y, w) == (p["x"], p["y"], p["width"]) and y + h < 768
+    cx, cy, cw, ch = kd._chart_box(style, 1)
+    assert cx > x and cx + cw == x + w and cy > y and cy + ch < y + h  # room for axis labels
     assert many["y"] + 30 * many["row_height"] <= 768 and many["font_size"] < p["font_size"]
     assert kd._table_place({"slides": style["slides"]}, 1, 4) == {}

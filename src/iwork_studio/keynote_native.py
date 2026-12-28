@@ -14,6 +14,7 @@ byte, and the result is read back before it replaces the deck.
 
 from __future__ import annotations
 
+import copy
 import os
 import re
 import uuid
@@ -149,12 +150,15 @@ def _set_color(color, hexcolor: str) -> None:
 
 
 def chart_palette(kit: dict) -> list[str]:
-    """Six series colours from the kit: its accent first, then its heading colour, then quieter mixes."""
-    from iwork_studio.design import _mix
+    """Six series colours from the kit: its signature colour first, then its heading or accent
+    colour, then quieter mixes."""
+    from iwork_studio.design import _mix, contrast
 
     c, bg = kit["colors"], kit["background"]
-    return [c["accent"], c["title"], _mix(c["accent"], bg, 0.45), _mix(c["title"], bg, 0.45),
-            _mix(c["accent"], c["title"], 0.5), _mix(c["body"], bg, 0.35)]
+    sign = (kit.get("motif") or {}).get("color") or c["accent"]
+    first = sign if contrast(sign, bg) >= 3 else c["accent"]
+    second = c["title"] if c["title"].upper() != first.upper() else c["accent"]
+    return [first, second, _mix(first, bg, 0.45), _mix(second, bg, 0.45), _mix(first, second, 0.5), _mix(c["body"], bg, 0.35)]
 
 
 def _style_charts(deck: _Deck, kit: dict) -> int:
@@ -204,24 +208,86 @@ def _cell_strings(deck: _Deck, model) -> list[str]:
     return [e.string for e in strings.entries if e.HasField("string")] if strings is not None else []
 
 
+def _table_width(deck: _Deck, model) -> float:
+    _, bucket = deck.get(model.base_data_store.columnHeaders)
+    sizes = {h.index: h.size for h in bucket.headers} if bucket is not None else {}
+    return sum(sizes.get(i) or model.default_column_width for i in range(model.number_of_columns))
+
+
+def _own_style(deck: _Deck, ident: int, models: list) -> int | None:
+    """Give `models` their own copy of the table style `ident`, which other tables keep using.
+    Returns the copy's identifier, or None when the file isn't laid out as expected."""
+    name, style = deck.objects[ident]
+    sheet_name, sheet = deck.get(style.super.stylesheet)
+    package_name, meta = next(((n, o) for _, n, o in deck.of_type("PackageMetadata")), (None, None))
+    chunk = next((c for c in deck.files[name].chunks for a in c.archives if a.header.identifier == ident), None)
+    if sheet is None or meta is None or chunk is None:
+        return None
+    if any(deck.has_charts(n) for n in {name, sheet_name, *(m[0] for m in models)}):
+        return None
+    new = meta.last_object_identifier + 1
+    meta.last_object_identifier = new
+    segment = copy.deepcopy(next(a for a in chunk.archives if a.header.identifier == ident))
+    segment.header.identifier = new
+    twin = segment.objects[0]
+    twin.super.ClearField("style_identifier")  # the theme's own name for the original
+    chunk.archives.append(segment)
+    deck.objects[new] = (name, twin)
+    sheet.styles.add(identifier=new)
+    for model_name, model_id, model in models:
+        model.table_style.identifier = new
+        deck.touched.add(model_name)
+        for a in (a for c in deck.files[model_name].chunks for a in c.archives if a.header.identifier == model_id):
+            for info in a.header.message_infos:
+                refs = [new if r == ident else r for r in info.object_references]
+                del info.object_references[:]
+                info.object_references.extend(refs)
+    for component in meta.components:  # the package's own index of who uses what
+        for ref in [r for r in component.external_references if r.object_identifier == ident]:
+            component.external_references.add().CopyFrom(ref)
+            component.external_references[-1].object_identifier = new
+        if any(e.identifier == ident for e in component.object_uuid_map_entries):
+            entry, value = component.object_uuid_map_entries.add(identifier=new), uuid.uuid4().int
+            entry.uuid.lower, entry.uuid.upper = value & (2**64 - 1), value >> 64
+    deck.touched.update((name, sheet_name, package_name))
+    return new
+
+
 def rtl_tables(path) -> int:
-    """Tables whose text is mostly Arabic start from the right. A style shared with a
-    left-to-right table is left alone. Returns the number of tables."""
+    """Tables whose text is mostly Arabic start from the right. When a left-to-right table
+    shares the style, the Arabic ones get their own copy of it. Returns the number of tables."""
     deck = _Deck(path)
-    by_style: dict[int, list[bool]] = {}
-    for _, _, model in deck.of_type("TableModelArchive"):
+    placed = {info.tableModel.identifier: (name, info) for _, name, info in deck.of_type("TableInfoArchive")}
+    arabic: dict[int, list] = {}
+    shared: set[int] = set()
+    for model_id, name, model in list(deck.of_type("TableModelArchive")):
         texts = [t for t in _cell_strings(deck, model) if _STRONG.search(t)]
-        by_style.setdefault(model.table_style.identifier, []).append(
-            bool(texts) and sum(map(reads_rtl, texts)) > len(texts) / 2)
+        ident = model.table_style.identifier
+        if sum(map(reads_rtl, texts)) * 2 > len(texts):
+            arabic.setdefault(ident, []).append((name, model_id, model))
+        else:
+            shared.add(ident)
     done = 0
-    for ident, rtl in by_style.items():
-        name, style = deck.objects.get(ident, (None, None))
-        if style is None or not all(rtl) or deck.has_charts(name):
+    for ident, models in arabic.items():
+        if ident not in deck.objects or deck.has_charts(deck.objects[ident][0]):
             continue
+        if ident in shared:
+            ident = _own_style(deck, ident, models)
+            if ident is None:
+                continue
+        name, style = deck.objects[ident]
         props = style.table_properties
-        props.writing_direction = props.DESCRIPTOR.fields_by_name["writing_direction"].enum_type.values_by_name[
+        rtl = props.DESCRIPTOR.fields_by_name["writing_direction"].enum_type.values_by_name[
             "kWritingDirectionRightToLeft"].number
+        if props.writing_direction == rtl:
+            continue
+        props.writing_direction = rtl
         deck.touched.add(name)
-        done += len(rtl)
+        for _, model_id, model in models:  # Keynote draws these leftwards from x: move x to the right edge
+            if model_id in placed:
+                info_name, info = placed[model_id]
+                info.super.geometry.position.x += _table_width(deck, model)
+                deck.touched.add(info_name)
+        done += len(models)
     deck.save()
     return done

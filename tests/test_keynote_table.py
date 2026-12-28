@@ -78,6 +78,11 @@ def test_add_table_ok(deck):
     assert "الرياض" not in body and "الرياض" in state["args"] and "cell 3 of row 3" not in body
 
 
+def test_percentages_written_as_text_line_up_right():
+    plan = ktab._style_plan([["المنطقة", "النمو"], ["الشمال", "+26%"], ["الجنوب", "+16%"]], 1, design.get_kit("diwan"))
+    assert plan[(0, 1)]["right"] and plan[(1, 1)]["right"]
+
+
 def test_text_that_looks_like_a_number_stays_text(deck):
     d, state = deck
     grid = [["Region", "2026"], ["North", "+18%"], ["Sum", "=1+1"]]

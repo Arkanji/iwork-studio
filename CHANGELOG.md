@@ -9,7 +9,11 @@ compare → atomic swap.
 - **Six new design kits**, twelve in all: `manuscript`, `ledger`, `console`, `launch`, and two Arabic-first kits, `diwan` and `majlis`. The kit list now says what each is for.
 - **Kits can carry a motif.** A new deck gets the kit's colour or pattern along the bottom of its cover and a thin strip on the other slides, only where no text is in the way. Your own kits can have one too, plus their own cover-line colour, type sizes and Arabic size boost.
 - **Bigger type on 4:3 decks.** Kit sizes now follow the slide's height, not its width; on Keynote's 1024 × 768 slides the text was about a quarter too small.
-- **Tables in a designed deck** fill the content width under the title, with larger type and taller rows. Arabic text columns run from the right.
+- **Tables in a designed deck** fill the content width under the title, with larger type and taller rows.
+- **Arabic decks read from the right.** In a new deck, Arabic titles, bullets, bullet marks and table columns now start on the right. Keynote can't script this, so it is set in the new file while it is being built, and read back.
+- **Charts match the kit.** A new deck's charts use the kit's colours and font, and fill the slide.
+- **Charts land on the right slide.** `keynote_add_chart` could put the chart on whichever slide was in view; the check caught it and undid the change, so the call failed. It now goes to the slide first.
+- **Table text stays text.** "2026" or "+18%" given as text no longer fails because Keynote turned it into a number.
 - **Readable tables in dark kits.** Every row now has a dark fill and light text; before, unbanded rows in `midnight` were near-black on black.
 - **Theme sample words are cleared.** Words some themes print on new slides ("Date", "TEXT") no longer stay in a built deck.
 - **Fewer false alarms.** `keynote_review_deck` no longer reads a table's cells as title overflow.

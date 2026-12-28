@@ -359,7 +359,7 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
                                   width=sp.get("image_width"), backup_dir=target.parent / f".{target.name}.build")
             if i in charts:
                 c = charts[i]
-                spot = _content_area(after, i) if design_kit else None
+                spot = _chart_box(after, i) if design_kit else None
                 app_ops.add_chart(target, i, c["rows"], c["columns"], c["data"], type=c["type"], group_by=c["group_by"],
                                   **({"box": spot} if spot else {}),
                                   backup_dir=target.parent / f".{target.name}.build")
@@ -419,6 +419,16 @@ def _content_area(style: dict, slide: int) -> tuple[float, float, float, float] 
                if title and it["text"] == title and it.get("y") is not None and it.get("h") is not None]
     top = min(max((max(bottoms) if bottoms else 0.2 * h) + 0.03 * h, 0.2 * h), 0.4 * h)
     return round(0.07 * w), round(top), round(0.86 * w), round(0.92 * h - top)
+
+
+def _chart_box(style: dict, slide: int) -> tuple[float, float, float, float] | None:
+    """The plot area. Keynote draws axis labels outside it, so leave them room on the left and below."""
+    area = _content_area(style, slide)
+    if area is None:
+        return None
+    x, y, width, height = area
+    side, h = round(0.04 * style["width"]), style["height"]
+    return x + side, y + round(0.02 * h), width - side, height - round(0.07 * h)
 
 
 def _table_place(style: dict, slide: int, rows: int) -> dict:

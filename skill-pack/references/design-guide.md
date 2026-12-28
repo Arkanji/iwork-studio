@@ -65,9 +65,11 @@ text is in the way; restyling an existing deck never adds pictures.
 ## Arabic
 
 - Kits switch to the Arabic font automatically for Arabic text (per text box / cell). For a deck
-  that is mainly Arabic, start with **diwan** or **majlis**. Arabic table columns run from the right.
-- Keynote can't be told to right-align slide text by script. Tell the user to select the text and
-  pick right alignment in Keynote (Format › Text) for Arabic titles and bullets that start on the left.
+  that is mainly Arabic, start with **diwan** or **majlis**. A new
+  deck's Arabic titles, bullets and tables start from the right on their own.
+- In a deck that already existed, Keynote can't be told to change text direction by script: tell the
+  user to set it in Keynote (Format › Text).
+- In an Arabic table, text such as "+26%" shows as "26%+". Pass numbers as numbers where you can.
 - New Pages paragraphs are written left-to-right; tell the user to set right-to-left in Pages
   (Format › Text) if the result shows `arabic_paragraphs_left_to_right`.
 - When checking a render, assert one Arabic word.
