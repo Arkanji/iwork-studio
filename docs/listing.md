@@ -66,7 +66,7 @@ Status as of 2026-12-28.
 | Official MCP Registry | ✅ Listed | Published by every release |
 | awesome-mcp-servers (punkpeye) | ✅ Listed | Merged 2026-10-08 |
 | Glama | ✅ Claimed | Verified owner. Its README copy refreshes on its own crawl (Admin tab may offer a sync). Its quality score marks tool count 2/5 |
-| skills.sh | ✅ Listed | One of its three security audits fails on `curl \| sh` in SKILL.md. Always use `npx skills add Arkanji/iwork-studio --skill iwork-studio` |
+| skills.sh | ✅ Listed | One of its three security audits failed on 2026-10-13 (`curl \| sh` in SKILL.md). Fixed in 2.6.2; check the next audit. Always use `npx skills add Arkanji/iwork-studio --skill iwork-studio` |
 | cursor.directory | ✅ Listed | Reads `.mcp.json` |
 | mcpservers.org | ✅ Listed | Free plan |
 | mcp.so | ⏳ Free ticket sent | Listing itself is paid ($39); not worth it. Leave the ticket |

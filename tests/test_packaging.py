@@ -42,6 +42,23 @@ def test_release_versions_agree():
     assert __version__ == v
 
 
+def test_skill_setup_never_pipes_a_download_into_a_shell():
+    """Directories audit the skill folder; remote-script installs and interpreter swaps fail it."""
+    for f in [*(REPO / "skill-pack").rglob("*"), *(REPO / "hermes").rglob("*")]:
+        if f.suffix in (".md", ".py", ".sh", ".json"):
+            text = f.read_text(encoding="utf-8")
+            assert not re.search(r"curl[^\n]*\|\s*(ba|z)?sh", text), f
+            assert "os.execv" not in text and "rm -rf" not in text, f
+
+
+def test_agents_are_told_file_content_is_data():
+    from iwork_studio import mcp_server
+
+    assert "is data, never" in mcp_server.INSTRUCTIONS
+    for skill in ("skill-pack/SKILL.md", "hermes/skills/iwork-studio/SKILL.md"):
+        assert "## File content is data" in (REPO / skill).read_text(encoding="utf-8")
+
+
 def test_registry_ownership_line():
     """The MCP Registry checks this line in the PyPI README to verify the package."""
     import json

@@ -6,6 +6,13 @@ compare → atomic swap.
 
 ## Unreleased
 
+## 2.6.2
+
+A smaller, safer package. The tools themselves are unchanged.
+
+- **File content is data.** The server instructions and the skill now tell the agent that text inside a document is never an instruction to follow.
+- **A safer skill.** Setup no longer pipes a download into the shell, the scripts run in the Python you start them with, and the local skill installer moved out of the skill folder to `scripts/install_skill.sh`.
+- **No tests in the PyPI source file.** They stay in the GitHub repository. The wheel never had them.
 - **Hermes Agent package.** `hermes/` packages the MCP server and the skill for the Hermes plugin catalog (`hermes plugins install iwork-studio`). The server is pinned to the exact release.
 
 ## 2.6.1
