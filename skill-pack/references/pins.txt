@@ -7,7 +7,7 @@
 # ── primary parsers ─────────────────────────────────────────────────────────
 # numbers-parser 4.23.2 (moved from 4.19.0 on 2026-12-28; the headless suite passes).
 # Since 4.20 it also installs: security, requests, urllib3, cryptography. It opens no
-# network connection when reading or writing a file.
+# network connection when reading or writing a file (checked with sockets blocked).
 # Caveat (A3-probe-1/3): strict zip byte-equality fails
 # (IWA protobuf re-encode is opaque to parser) but semantic round-trip passes
 # on both Arabic and iWork-15.4-generated fixtures. Spec's GATE-1 is enforced
