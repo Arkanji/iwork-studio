@@ -13,11 +13,6 @@ from __future__ import annotations
 import os
 import sys
 
-# ── pinned-venv bootstrap ────────────────────────────────────────────────────
-_VENV_PY = os.path.expanduser("~/.hermes/iwork-venv/.venv/bin/python")
-if os.path.exists(_VENV_PY) and os.path.realpath(sys.executable) != os.path.realpath(_VENV_PY):
-    os.execv(_VENV_PY, [_VENV_PY, os.path.abspath(__file__)] + sys.argv[1:])
-
 _SKILL_DIR = os.path.dirname(os.path.abspath(__file__))
 # installed skill layout: vendored package sits next to scripts/
 # repo layout: package lives in <repo>/src

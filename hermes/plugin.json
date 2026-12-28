@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "iwork-studio",
-  "version": "2.6.1",
+  "version": "2.6.2",
   "description": "Create, edit, design and export Apple Numbers, Keynote and Pages files: designed decks with charts and tables, your brand kit, a design review of what Keynote draws. Every write is backed up, verified and undoable; Arabic-safe.",
   "author": {
     "name": "Arkanji",

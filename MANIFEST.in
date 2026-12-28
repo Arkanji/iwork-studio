@@ -1,0 +1,2 @@
+# The tests stay on GitHub; the PyPI source file carries only the package.
+prune tests

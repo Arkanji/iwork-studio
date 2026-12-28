@@ -10,7 +10,7 @@ This package gives Hermes the `iwork-studio` MCP server (65 tools) and the `iwor
 that tells the agent how to use them. Full documentation: the
 [main README](https://github.com/Arkanji/iwork-studio#readme).
 
-![iWork Studio demo](https://raw.githubusercontent.com/Arkanji/iwork-studio/v2.6.1/assets/demo.gif)
+![iWork Studio demo](https://raw.githubusercontent.com/Arkanji/iwork-studio/v2.6.2/assets/demo.gif)
 
 ## Install
 
@@ -31,10 +31,10 @@ Needs macOS with [`uv`](https://docs.astral.sh/uv/) on the PATH. Then ask Hermes
 
 ## What it does on your Mac
 
-- **Downloads once:** the first start fetches `iwork-studio==2.6.1` and its Python dependencies
+- **Downloads once:** the first start fetches `iwork-studio==2.6.2` and its Python dependencies
   from PyPI with `uvx` (about 60 MB). That release is built and published by this repository's
   [release workflow](https://github.com/Arkanji/iwork-studio/blob/main/.github/workflows/release.yml)
-  from the `v2.6.1` tag, through PyPI trusted publishing.
+  from the `v2.6.2` tag, through PyPI trusted publishing.
 - **Drives Apple's apps:** Pages, render checks, exports and Keynote slide operations run the real
   Numbers, Keynote or Pages app through `osascript` (Apple's scripting). Reading and editing
   `.numbers` and `.key` files is pure Python and needs no app.

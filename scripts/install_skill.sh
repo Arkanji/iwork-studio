@@ -5,8 +5,8 @@
 # so the skill is self-contained. Re-run after any library change.
 set -euo pipefail
 
-HERE="$(cd "$(dirname "$0")" && pwd)"          # .../iwork-studio/skill-pack
-REPO="$(cd "$HERE/.." && pwd)"                # .../iwork-studio
+REPO="$(cd "$(dirname "$0")/.." && pwd)"
+HERE="$REPO/skill-pack"
 DEST="${HERMES_HOME:-$HOME/.hermes}/skills/iwork-studio"
 
 echo "Installing iwork-studio skill -> $DEST"
@@ -29,4 +29,4 @@ echo "Installed. Files:"
 find "$DEST" -type f | sort
 echo
 echo "Smoke test (demo create):"
-"$DEST/scripts/edit_numbers.py" demo --out /tmp/iwork_skill_install_test.numbers
+uvx --from "$REPO" python "$DEST/scripts/edit_numbers.py" demo --out /tmp/iwork_skill_install_test.numbers
