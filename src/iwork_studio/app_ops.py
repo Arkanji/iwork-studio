@@ -1129,12 +1129,32 @@ def create_document(path, template: str | None = None) -> dict:
     work = Path(tempfile.mkdtemp(prefix="iwork-new-"))
     tmp = work / dst.name
     body = f"""
+  const wasRunning = app.running();
   const names = app.{coll}().map(t => t.name());
   const want = params.template || (names.includes('Blank') ? 'Blank' : (names.includes('Basic White') ? 'Basic White' : names[0]));
   if (!names.includes(want)) return JSON.stringify({{unknown: want, available: names}});
-  const doc = app.Document({{{prop}: app.{coll}.byName(want)}});
-  app.documents.push(doc);
-  const made = app.documents[0];
+  // Find the new document by id, never by position: documents[0] is whichever window is
+  // in front, which can be a document the user already had open.
+  const ids = () => app.documents().map(d => d.id());
+  if (!wasRunning) {{  // at launch the app reopens last session's documents a moment later: let them land
+    for (let i = 0, same = 0, last = ''; i < 60 && same < 12; i++) {{
+      delay(0.25);
+      const now = ids().join();
+      same = now === last ? same + 1 : 0;
+      last = now;
+    }}
+  }}
+  const before = ids();
+  app.documents.push(app.Document({{{prop}: app.{coll}.byName(want)}}));
+  let fresh = [];
+  for (let i = 0; i < 50 && !fresh.length; i++) {{
+    fresh = ids().filter(id => !before.includes(id));
+    if (!fresh.length) delay(0.1);
+  }}
+  // Exactly one, and never saved: anything else might be the user's, so touch nothing.
+  if (fresh.length !== 1) return JSON.stringify({{unidentified: fresh.length}});
+  const made = app.documents.byId(fresh[0]);
+  if (made.file() || made.{prop}().name() !== want) return JSON.stringify({{unidentified: 1}});
   try {{
     app.save(made, {{in: Path(params.out)}});
   }} finally {{
@@ -1145,6 +1165,9 @@ def create_document(path, template: str | None = None) -> dict:
         out = _jxa(kind, body, {"template": template, "out": str(tmp)})
         if out.get("unknown"):
             raise AppOpError(f"unknown template {out['unknown']!r}; available: {out['available']}")
+        if out.get("unidentified") is not None:
+            raise AppOpError(f"couldn't tell which {kind} window is the new document, so nothing was saved or "
+                             f"closed. An untitled {kind} window may be left open; close it and try again")
         if not tmp.exists():
             raise AppOpError(f"{kind} reported success but saved no file")
         if kind == "Numbers":
