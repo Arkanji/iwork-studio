@@ -5,6 +5,9 @@ from __future__ import annotations
 
 import copy
 import hashlib
+import json
+import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -814,6 +817,74 @@ def test_create_document_moves_checked_file(tmp_path, monkeypatch):
     monkeypatch.setattr(app_ops, "_jxa", fake)
     out = app_ops.create_document(tmp_path / "new.key")
     assert out["template"] == "Basic White" and Path(out["file"]).exists()
+
+
+def _fake_app_js(open_docs: list[dict], new_id: str | None, reopened: list[dict]):
+    """A stand-in for the app's scripting: `open_docs` are open already, frontmost first, and a new
+    document lands *behind* them (as in Keynote when another window keeps the front). `reopened` are
+    last session's documents: the app isn't running yet and brings them back a moment after launch."""
+    return """
+const log = {saved: [], closed: []}, Path = p => p;
+const make = (id, file) => ({id: () => id, file: () => file, documentTheme: () => ({name: () => 'Blank'}),
+                             documentTemplate: () => ({name: () => 'Blank'})});
+let docs = OPEN.map(d => make(d.id, d.file)), waited = 0;
+const delay = s => { waited += s; if (waited >= 1) { docs = REOPENED.splice(0).map(d => make(d.id, d.file)).concat(docs); } };
+const documents = () => docs;
+documents.push = () => { if (NEW) docs.push(make(NEW, null)); };
+documents.byId = id => docs.find(d => d.id() === id);
+const app = {documents, running: () => !REOPENED.length, Document: x => x, save: d => log.saved.push(d.id()),
+             close: d => { log.closed.push(d.id()); docs = docs.filter(x => x !== d); }};
+app.themes = app.templates = () => [{name: () => 'Blank'}]; app.themes.byName = n => n;
+""".replace("const log", "const REOPENED = " + json.dumps(reopened) + ", NEW = " + json.dumps(new_id)
+            + ", OPEN = " + json.dumps(open_docs) + ";\nconst log", 1)
+
+
+def _run_create(tmp_path, monkeypatch, open_docs, new_id, ext=".key", reopened=()):
+    from iwork_studio import numbers_io
+
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node runs the app script here")
+    seen = {}
+
+    def run(kind, body, params, timeout=300):
+        js = (_fake_app_js(open_docs, new_id, list(reopened)) + f"const params = {json.dumps(params)};\n"
+              "const out = (() => {" + body + "})();\nconsole.log(JSON.stringify({out: JSON.parse(out), log}));")
+        got = json.loads(subprocess.run([node, "-e", js], capture_output=True, text=True, check=True).stdout)
+        seen.update(got["log"])
+        if got["log"]["saved"]:
+            Path(params["out"]).write_bytes(b"made by the app")
+        return got["out"]
+
+    monkeypatch.setattr(app_ops, "_jxa", run)
+    monkeypatch.setattr(keynote_io, "read_key", lambda p: {})
+    monkeypatch.setattr(numbers_io, "read_numbers", lambda p: {})
+    monkeypatch.setattr(pages_io, "document_info", lambda p: {})
+    return seen, lambda: app_ops.create_document(tmp_path / f"new{ext}")
+
+
+@pytest.mark.parametrize("ext", [".key", ".numbers", ".pages"])
+@pytest.mark.parametrize("open_docs", [
+    [], [{"id": "saved", "file": "/x/board.key"}], [{"id": "untitled", "file": None}]])
+def test_create_document_never_touches_a_document_already_open(tmp_path, monkeypatch, open_docs, ext):
+    seen, create = _run_create(tmp_path, monkeypatch, open_docs, "new", ext)
+    assert create()["ok"]
+    assert seen == {"saved": ["new"], "closed": ["new"]}
+
+
+@pytest.mark.parametrize("ext", [".key", ".numbers", ".pages"])
+def test_create_document_stops_when_it_cannot_find_the_new_one(tmp_path, monkeypatch, ext):
+    seen, create = _run_create(tmp_path, monkeypatch, [{"id": "untitled", "file": None}], None, ext)
+    with pytest.raises(app_ops.AppOpError, match="nothing was saved or closed"):
+        create()
+    assert seen == {"saved": [], "closed": []} and not (tmp_path / f"new{ext}").exists()
+
+
+@pytest.mark.parametrize("file", ["/x/board.key", None])
+def test_create_document_waits_for_documents_reopened_at_launch(tmp_path, monkeypatch, file):
+    seen, create = _run_create(tmp_path, monkeypatch, [], "new", reopened=[{"id": "last-session", "file": file}])
+    assert create()["ok"]
+    assert seen == {"saved": ["new"], "closed": ["new"]}
 
 
 def test_create_pages_document_checks_it_opens(tmp_path, monkeypatch):
