@@ -339,9 +339,9 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
         for i, (sp, sl) in enumerate(zip(slides, shaped["slides"]), start=1):
             _check_fits(sl, sp.get("title"), _body_text(sp.get("body")), f"slide {i} ({layouts[i - 1]})")
             specs.append({"n": i, "title": sp.get("title"), "body": _body_text(sp.get("body")), "notes": sp.get("notes")})
-        ks._jxa("  const doc = app.open(Path(params.path));\n  try {\n" + _FILL_JS
+        ks._jxa("  const doc = app.open(Path(params.path));\n  try {\n" + _CLEAR_SAMPLES_JS + _FILL_JS
                 + "    app.save(doc);\n  } finally {\n    app.close(doc, {saving: 'no'});\n  }\n"
-                + "  return JSON.stringify({ok: true});", {"path": str(target), "specs": specs})
+                + "  return JSON.stringify({ok: true});", {"path": str(target), "specs": specs, "samples": _samples(shaped)})
 
         after = kt.read_style(target)
         notes = ks.read_slides(target)
@@ -362,7 +362,8 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
             if i in tables:
                 from iwork_studio import keynote_table as ktab
 
-                ktab.add_table(target, i, tables[i]["rows"], header_rows=tables[i]["header_rows"], kit=design_kit,
+                place = _table_place(after, i, len(tables[i]["rows"])) if design_kit else {}
+                ktab.add_table(target, i, tables[i]["rows"], header_rows=tables[i]["header_rows"], kit=design_kit, **place,
                                backup_dir=target.parent / f".{target.name}.build")
             if transition:
                 app_ops.set_transition(target, i, transition, backup_dir=target.parent / f".{target.name}.build")
@@ -370,6 +371,7 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
             from iwork_studio import design
 
             design.apply_to_keynote(target, design_kit, set_theme=False, backup_dir=target.parent / f".{target.name}.build")
+            design.add_motif(target, design_kit, backup_dir=target.parent / f".{target.name}.build")
     except Exception:
         target.unlink(missing_ok=True)
         _cleanup(target)
@@ -379,6 +381,40 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
             "layouts": layouts, "transition": transition, "kit": design_kit["name"] if design_kit else None,
             "charts": {i: {"type": c["type"], "rows": len(c["rows"]), "columns": len(c["columns"])} for i, c in charts.items()},
             "tables": {i: {"rows": len(t["rows"]), "columns": len(t["rows"][0])} for i, t in tables.items()}}
+
+
+# Some themes print sample words ("Date", "TEXT") in extra boxes; blank them on a new deck.
+_CLEAR_SAMPLES_JS = """    for (const sample of params.samples) {
+      doc.slides[sample.n - 1].textItems().forEach(it => {
+        try { if (sample.texts.includes(it.objectText().toString())) it.objectText = " "; } catch (e) {}
+      });
+    }
+"""
+
+
+def _samples(shaped: dict) -> list[dict]:
+    """The theme's own words on each slide of a deck nobody has written in yet (slide numbers stay)."""
+    out = []
+    for i, s in enumerate(shaped["slides"], start=1):
+        texts = sorted({it["text"] for it in s.get("items", []) if it["text"].strip() and not it["text"].strip().isdigit()})
+        if texts:
+            out.append({"n": i, "texts": texts})
+    return out
+
+
+def _table_place(style: dict, slide: int, rows: int) -> dict:
+    """Where a table goes: the slide's full content width, just under the title, with type and
+    rows sized for the slide. Empty when Keynote didn't report the geometry."""
+    w, h = style.get("width"), style.get("height")
+    if not w or not h:
+        return {}
+    title = (style["slides"][slide - 1].get("title_box") or {}).get("text")
+    bottoms = [it["y"] + it["h"] for it in style["slides"][slide - 1]["items"]
+               if title and it["text"] == title and it.get("y") is not None and it.get("h") is not None]
+    top = min(max((max(bottoms) if bottoms else 0.2 * h) + 0.03 * h, 0.2 * h), 0.4 * h)
+    row = min(0.075 * h, (0.93 * h - top) / rows)
+    return {"x": round(0.07 * w), "y": round(top), "width": round(0.86 * w),
+            "row_height": round(row, 1), "font_size": round(min(0.031 * h, row * 0.45), 1)}
 
 
 def _cleanup(target: Path) -> None:

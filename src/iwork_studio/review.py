@@ -130,6 +130,9 @@ def analyse(style: dict, pages: list[dict]) -> list[dict]:
                 if ov > 0.5 * max(1.0, ln["x1"] - ln["x0"]) and ln["top"] >= it["y"] * sy - 0.5 * ln["size"] - tol \
                         and _belongs(ln["text"], chars):
                     mine.append(ln)
+            if sl.get("tables") and mine:  # a table's cells often repeat the title's letters
+                largest = max(ln["size"] for ln in mine)
+                mine = [ln for ln in mine if ln["size"] >= 0.6 * largest]
             drawn[i] = mine
             if mine:
                 bottom = (it["y"] + it["h"]) * sy

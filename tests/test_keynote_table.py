@@ -134,6 +134,18 @@ def _styles_for(grid, kit_name, h=1, break_font=False):
     return {"cells": cells, "geometry": {"x": 80, "y": 300, "width": 1200, "height": 300}}
 
 
+def test_arabic_text_columns_run_from_the_right():
+    plan = ktab._style_plan([["البند", "Note"], ["الإيرادات", "up"], ["التكاليف", "ثابت"]], 1, design.get_kit("diwan"))
+    assert plan[(0, 0)]["right"] and plan[(1, 0)]["right"] and not plan[(1, 1)]["right"]
+
+
+@pytest.mark.parametrize("kit", ["midnight", "console"])
+def test_dark_kit_rows_are_filled_and_readable(kit):
+    plan = ktab._style_plan(GRID, 1, design.get_kit(kit))
+    for st in plan.values():
+        assert st["fill"] and design.contrast(st["color"], st["fill"]) >= 4.5
+
+
 def test_kit_styles_every_cell_and_checks_them(deck):
     d, state = deck
     _after(state, [_made(GRID)])

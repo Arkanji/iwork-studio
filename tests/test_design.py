@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from iwork_studio import design, keynote_io, keynote_slides as ks, keynote_theme as kt, numbers_structure as ns  # noqa: E402
+from iwork_studio import design, motif, keynote_io, keynote_slides as ks, keynote_theme as kt, numbers_structure as ns  # noqa: E402
 from iwork_studio.numbers_format import read_layout  # noqa: E402
 
 
@@ -28,6 +28,8 @@ def test_every_kit_meets_wcag_aa(name):
     assert design.contrast(c["body"], bg) >= 4.5
     assert design.contrast(c["header_text"], c["header_fill"]) >= 4.5
     assert design.contrast(c.get("table_text", c["body"]), c["band"]) >= 4.5
+    assert design.contrast(c.get("subtitle", c["body"]), bg) >= 4.5
+    assert k["use_for"]
     assert {"heading", "body", "heading_ar", "body_ar", "family", "family_ar"} <= set(k["fonts"])
 
 
@@ -36,6 +38,20 @@ def test_numbers_knows_every_kit_family():
 
     for k in design.KITS.values():
         assert k["fonts"]["family"] in FONT_FAMILY_TO_NAME and k["fonts"]["family_ar"] in FONT_FAMILY_TO_NAME
+
+
+def test_twelve_kits_and_two_start_from_arabic():
+    kits = design.list_kits()
+    presets = [k for k in kits if not k.get("saved")]
+    assert len(presets) == 12 and all(k["use_for"] for k in presets)
+    assert sum(k["about"].startswith("Arabic first") for k in presets) >= 2
+
+
+def test_every_kit_font_is_a_font_numbers_lists():
+    """All presets use fonts that ship with macOS; a typo in a PostScript name shows up here."""
+    for name, k in design.KITS.items():
+        for role in ("heading", "body", "heading_ar", "body_ar"):
+            assert design._family_of(k["fonts"][role]), (name, role, k["fonts"][role])
 
 
 def test_contrast_values():
@@ -50,6 +66,19 @@ def test_custom_kit_is_contrast_checked():
         design.get_kit({"colors": {"accent": "teal"}})
     k = design.get_kit({"name": "brand", "colors": {"title": "#0B1F3A", "accent": "#2DD4BF"}})
     assert k["colors"]["title"] == "#0B1F3A" and k["fonts"]["family"] == "Helvetica Neue"
+
+
+def test_custom_kit_subtitle_and_scale():
+    k = design.get_kit({"colors": {"subtitle": "#9A3412"}, "scale": {"content": {"title": 60}}})
+    assert k["colors"]["subtitle"] == "#9A3412" and k["scale"] == {"content": {"title": 60}}
+    with pytest.raises(design.DesignError, match="subtitle"):
+        design.get_kit({"colors": {"subtitle": "#FDE68A"}})
+    for bad in ({"content": {"title": 300}}, {"content": {"footer": 30}}, {"cover": {"title": 60}}, {"content": {"title": "60"}}):
+        with pytest.raises(design.DesignError, match="scale"):
+            design.get_kit({"scale": bad})
+    # A base's own subtitle is dropped, not refused, when the new background doesn't suit it.
+    k = design.get_kit({"base": "ledger", "background": "#000000", "colors": {"title": "#FFFFFF", "body": "#CBD5E1"}})
+    assert "subtitle" not in k["colors"] and k["scale"]
 
 
 def test_unknown_kit():
@@ -139,6 +168,20 @@ def test_keynote_design_ok(deck):
     assert sp1["title_ar"] == {"font": "GeezaPro-Bold", "size": 88, "rgb": kt._rgb16("#0F172A")}  # title slide
     assert sp2["title_lat"]["font"] == "HelveticaNeue-Bold" and sp2["title_lat"]["size"] == 52
     assert sp2["body_lat"]["size"] == 28 and sp2["other_lat"]["size"] is None
+
+
+def test_keynote_design_uses_the_kits_subtitle_and_scale(deck):
+    d, state = deck
+    kit = {"colors": {"subtitle": "#9A3412"}, "scale": {"title_slide": {"title": 120}, "content": {"title": 60}}}
+    a = _designed()
+    a["slides"][0]["items"][0]["size"], a["slides"][1]["items"][1]["size"] = 120.0, 60.0
+    a["slides"][0]["items"][1]["color"] = "#9a3412"
+    state["after"] = a
+    assert design.apply_to_keynote(d, kit, set_theme=False)["ok"]
+    cover, content = state["params"]["specs"]
+    assert cover["title_ar"]["size"] == 120 and content["title_lat"]["size"] == 60
+    assert cover["body_lat"] == {"font": "HelveticaNeue", "size": 32, "rgb": kt._rgb16("#9A3412")}
+    assert content["body_lat"]["rgb"] == kt._rgb16("#334155") and content["body_lat"]["size"] == 28
 
 
 def test_keynote_design_survives_text_box_reordering(deck):
@@ -262,6 +305,11 @@ def test_save_kit_never_overwrites_or_shadows_presets(kits_dir):
         design.save_kit("../evil", kit)
 
 
+def test_saved_kit_keeps_its_scale(kits_dir):
+    design.save_kit("Loud", {"base": "launch"})
+    assert design.get_kit("Loud")["scale"] == design.KITS["launch"]["scale"]
+
+
 def test_save_kit_checks_contrast(kits_dir):
     with pytest.raises(design.DesignError, match="contrast"):
         design.save_kit("Pale", {"colors": {"title": "#EEEEEE"}})
@@ -319,7 +367,7 @@ def test_extract_kit_rejects_other_files(tmp_path):
         design.extract_kit(p)
 
 
-def test_keynote_design_scales_type_to_deck_width(deck):
+def test_keynote_design_scales_type_to_deck_height(deck):
     d, state = deck
     narrow = copy.deepcopy(STYLE)
     narrow["width"], narrow["height"] = 1024, 768
@@ -327,7 +375,7 @@ def test_keynote_design_scales_type_to_deck_width(deck):
     after = _designed()
     for sl in after["slides"]:
         for it in sl["items"]:
-            it["size"] = float(round(it["size"] * 1024 / 1920))
+            it["size"] = float(round(it["size"] * 768 / 1080))
     after["width"], after["height"] = 1024, 768
     reads = {"n": 0}
 
@@ -343,4 +391,87 @@ def test_keynote_design_scales_type_to_deck_width(deck):
     finally:
         ktm.read_style = ktm_read
     sizes = {sp["title_lat"]["size"] for sp in state["params"]["specs"]}
-    assert sizes == {47, 28} and k  # 88 → 47 on the title slide, 52 → 28 on content slides
+    assert sizes == {63, 37} and k  # 88 → 63 on the title slide, 52 → 37 on content slides
+
+
+# ── motifs ───────────────────────────────────────────────────────────────────
+
+
+def _pixels(png: bytes):
+    import struct
+    import zlib
+
+    w, h = struct.unpack(">II", png[16:24])
+    size = struct.unpack(">I", png[33:37])[0]
+    raw = zlib.decompress(png[41:41 + size])
+    return w, h, lambda x, y: tuple(raw[y * (w * 4 + 1) + 1 + x * 4:][:4])
+
+
+@pytest.mark.parametrize("style", sorted(motif.STYLES))
+def test_motif_png_is_valid_and_reaches_the_bottom(style):
+    data = motif.png(style, 200, 60, "#14532D", "#C9A227", unit=40)
+    assert data.startswith(b"\x89PNG") and data.endswith(b"IEND\xaeB`\x82")
+    w, h, at = _pixels(data)
+    assert (w, h) == (200, 60)
+    assert any(at(x, h - 5)[3] == 255 for x in range(w))
+
+
+def _box(text, y, h):
+    return {"text": text, "x": 50, "y": y, "w": 900, "h": h}
+
+
+def test_motif_keeps_clear_of_text():
+    cover = {"slide": 1, "items": [_box("Title", 146, 260), _box("Sub", 402, 115), _box("", 682, 36)]}
+    y, h = motif.layout(cover, 1024, 768, True)
+    assert y > 517 and y + h == 768
+    cover["items"].append(_box("Author", 690, 40))
+    assert motif.layout(cover, 1024, 768, True) is None  # no room under the text
+    assert motif.layout({"items": [_box("T", 60, 80)]}, 1024, 768, False) == (0.0, 11)
+    assert motif.layout({"items": [_box("T", 2, 80)]}, 1024, 768, False) is None
+    assert motif.layout({"items": [{"text": "T"}]}, 1024, 768, True) is None  # position unknown
+
+
+def test_add_motif_places_and_checks(tmp_path, monkeypatch):
+    d = tmp_path / "d.key"
+    d.write_bytes((REPO / "tests" / "fixtures" / "arabic.key").read_bytes())
+    before_bytes = d.read_bytes()
+    style = {"width": 1024, "height": 768, "slides": [
+        {"slide": 1, "layout": "Title", "images": 0, "items": [_item(0, "T", 100, 10) | {"w": 900, "h": 200}]},
+        {"slide": 2, "layout": "Title - Top", "images": 1, "items": [_item(0, "U", 50, 10) | {"w": 900, "h": 80}]}]}
+    state = {"done": False, "land": True}
+
+    def read(p):
+        st = copy.deepcopy(style)
+        if state["done"] and state["land"]:
+            for s in st["slides"]:
+                s["images"] += 1
+        return st
+
+    def jxa(body, params, timeout=None):
+        state["done"], state["places"] = True, params["places"]
+        assert all(Path(p["image"]).is_file() for p in params["places"])
+        Path(params["path"]).write_bytes(b"app wrote this")
+        return {"ok": True}
+
+    monkeypatch.setattr(kt, "read_style", read)
+    monkeypatch.setattr(ks, "_jxa", jxa)
+    monkeypatch.setattr(keynote_io, "read_key", lambda p: {})
+    assert design.add_motif(d, "executive") is None  # no motif: nothing opened or written
+    assert design.add_motif(d, "diwan")["slides"] == [1, 2]
+    assert state["places"][0]["y"] > 300 and state["places"][1]["y"] == 0  # "Title - Top" isn't a cover
+    d.write_bytes(before_bytes)
+    state.update(done=False, land=False)
+    with pytest.raises(ks.SlideOpVerificationError, match="images"):
+        design.add_motif(d, "diwan")
+    assert d.read_bytes() == before_bytes
+
+
+def test_custom_kit_motif_and_arabic_scale():
+    k = design.get_kit({"motif": {"style": "solid", "color": "#0055AA"}, "arabic_scale": 1.2})
+    assert k["motif"]["color"] == "#0055AA" and k["arabic_scale"] == 1.2
+    assert "motif" not in design.get_kit({"base": "diwan"})  # a preset's pattern isn't your brand's
+    assert "arabic_scale" not in design.get_kit({"base": "majlis", "fonts": {"heading_ar": "GeezaPro-Bold"}})
+    for bad in ({"motif": {"style": "neon", "color": "#000000"}}, {"motif": {"style": "solid", "color": "red"}},
+                {"arabic_scale": 3}):
+        with pytest.raises(design.DesignError):
+            design.get_kit(bad)

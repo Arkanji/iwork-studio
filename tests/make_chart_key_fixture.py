@@ -19,6 +19,8 @@ DEST = REPO / "tests" / "fixtures" / "chart.key"
 
 JXA_MAKE = """ (() => {
   const app = Application('Keynote');
+  // The save below goes to the front document: never let that be someone's open deck.
+  if (app.documents().length) throw new Error('close every Keynote document first');
   const doc = app.Document();
   app.documents.push(doc);
   // one slide with a title so the deck is honest, then add a chart
