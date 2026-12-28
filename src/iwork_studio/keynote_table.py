@@ -110,6 +110,9 @@ def _as_literal(v) -> str:
 _NUMBER_TEXT = re.compile(r"^\s*[+\-−]?[\d.,\u0660-\u066C]+\s*[%\u066A]?\s*$")  # "+18%", "1,200"
 
 
+_TOTAL = re.compile(r"^\s*(total|sum|average|net|المجموع|الإجمالي|المتوسط|الصافي)\b", re.IGNORECASE)
+
+
 def _numeric_cols(rows: list[list], h: int) -> set[int]:
     cols = set()
     for c in range(len(rows[0])):
@@ -137,8 +140,9 @@ def _style_plan(rows: list[list], h: int, kit: dict) -> dict:
         body_color, plain, band = c["body"], bg, _mix(bg, "#FFFFFF", 0.12)
     else:
         body_color = c.get("table_text", c["body"] if contrast(c["body"], "#FFFFFF") >= 4.5 else "#0F172A")
-        plain, band = None, c["band"]
+        plain, band = bg if kit.get("look") else None, c["band"]  # a look's artwork stays out of the cells
     right = _numeric_cols(rows, h) | _arabic_cols(rows, h)  # Arabic reads from the right
+    total = c.get("total") if len(rows) > h + 1 and _TOTAL.match(str(rows[-1][0] or "")) else None
     plan = {}
     for r, row in enumerate(rows):
         for col, v in enumerate(row):
@@ -148,7 +152,7 @@ def _style_plan(rows: list[list], h: int, kit: dict) -> dict:
                       "fill": c["header_fill"]}
             else:
                 st = {"font": kit["fonts"]["body_ar" if ar else "body"], "color": body_color,
-                      "fill": band if (r - h) % 2 == 1 else plain}
+                      "fill": total if total and r == len(rows) - 1 else band if (r - h) % 2 == 1 else plain}
             st["right"] = col in right
             plan[(r, col)] = st
     return plan

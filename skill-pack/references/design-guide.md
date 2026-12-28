@@ -20,12 +20,19 @@ Principles paraphrased from Impeccable (Paul Bakaus, Apache-2.0) and UI/UX Pro M
 
 Kits: **executive** (calm corporate) · **banking** (navy + gold) · **classic** (serif, boards
 and formal reports) · **teal** (fresh) · **analytics** (data-forward) · **midnight** (dark stage,
-mint accent) · **manuscript** (warm paper, essays and research) · **ledger** (light, precise, product
-and fintech) · **console** (black, monospaced, technical talks) · **launch** (one big message) ·
-**diwan** (Arabic first, Kufi, institutions) · **majlis** (Arabic first, Naskh on cream, culture and
-events). `use_for` in the kit list says when to pick each. All fonts ship with macOS, Arabic included.
-A new deck also gets the kit's motif (a pattern on covers, a thin strip on other slides) where no
-text is in the way; restyling an existing deck never adds pictures.
+mint accent) · **manuscript** (folded paper, essays and strategy) · **ledger** (banknote engraving,
+finance and investors) · **console** (one-bit dots, technical talks) · **launch** (one colour, giant
+headings) · **diwan** (Arabic first, carved stone, institutions) · **majlis** (Arabic first, woven
+bands, culture and events). `use_for` in the kit list says when to pick each. All fonts ship with macOS.
+
+The last six (`look: true` in the list) have their own artwork and nine slide types in a new deck. The
+type is judged from the slide; set `type` to choose: `cover`, `section`, `statement` (one sentence),
+`number` (one figure: `{"type": "number", "number": "62%", "title": "of requests in one visit"}`),
+`bullets`, `chart`, `table`, `quote` (title = the quote, body = who said it), `closing`. Small places:
+`kicker` (a short label), `note` (a side remark), `marker` (edition or date). Set `kicker` and
+`marker` on the first slide and they carry through. `left_out` in the result names anything a slide had no
+place for. Mix the types: five bullet slides in a row waste the design. Restyling an existing deck
+changes fonts and colours only.
 
 ## Slides
 

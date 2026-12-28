@@ -102,84 +102,79 @@ KITS: dict[str, dict] = {
                    "header_fill": "#0F172A", "header_text": "#F8FAFC", "band": "#F1F5F9",
                    "table_text": "#0F172A"},
     },
-    # A kit may also set "subtitle" (the cover's second line), its own type "scale",
-    # "arabic_scale" (faces that look small beside Latin) and a "motif" for new decks.
+    # Kits with a look of their own: a new deck gets their artwork and layouts (keynote_look.py).
+    # The fonts, colours and scale here serve tables, charts and decks that already exist.
     "manuscript": {
-        "about": "Warm paper: ink serif headings, one blue-black accent, Charter / Al Nile",
+        "about": "Folded paper and a blue pencil line: fine serif headings on grey-white paper, Didot and Charter / DecoType Naskh",
         "use_for": "essays, research and AI strategy",
-        "theme": "Editorial", "background": "#E1DFDA",
-        "fonts": {"heading": "Charter-Bold", "body": "Charter-Roman",
-                  "heading_ar": "AlNile-Bold", "body_ar": "AlNile",
-                  "family": "Charter", "family_ar": "Al Nile"},
-        "colors": {"title": "#1F1B16", "body": "#4A4238", "subtitle": "#1F3F77", "accent": "#1F3F77",
-                   "header_fill": "#1F1B16", "header_text": "#FAF7F0", "band": "#F6F2EA"},
-        "scale": {"title_slide": {"title": 100, "body": 38}, "content": {"title": 68, "body": 46}},
+        "theme": "Basic White", "background": "#ECECE6", "look": "manuscript",
+        "fonts": {"heading": "Didot", "body": "Charter-Roman",
+                  "heading_ar": "DecoTypeNaskh", "body_ar": "GeezaPro",
+                  "family": "Charter", "family_ar": "Geeza Pro"},
+        "colors": {"title": "#111111", "body": "#111111", "subtitle": "#1F3FE0", "accent": "#1F3FE0",
+                   "header_fill": "#111111", "header_text": "#ECECE6", "band": "#E2E2DB"},
+        "scale": {"title_slide": {"title": 120, "body": 38}, "content": {"title": 92, "body": 48}},
         "arabic_scale": 1.2,
     },
     "ledger": {
-        "about": "Light and precise: large thin headings in navy ink, violet accent, Helvetica Neue / Geeza Pro",
-        "use_for": "product, fintech and investor updates",
-        "theme": "Basic White", "background": "#FFFFFF",
-        "fonts": {"heading": "HelveticaNeue-Light", "body": "HelveticaNeue",
-                  "heading_ar": "GeezaPro", "body_ar": "GeezaPro",
-                  "family": "Helvetica Neue", "family_ar": "Geeza Pro"},
-        "colors": {"title": "#0B2545", "body": "#425466", "subtitle": "#5B3DF5", "accent": "#5B3DF5",
-                   "header_fill": "#0B2545", "header_text": "#FFFFFF", "band": "#F5F4FF"},
-        "scale": {"title_slide": {"title": 112, "body": 44}, "content": {"title": 72, "body": 46}},
-        "arabic_scale": 1.1,
-        "motif": {"style": "slope", "color": "#5B3DF5", "detail": "#0B2545"},
-    },
-    "console": {
-        "about": "Black canvas: monospaced headings, periwinkle accent, Menlo and Helvetica Neue / Geeza Pro",
-        "use_for": "demos and technical talks",
-        "theme": "Basic Black", "background": "#000000",
-        "fonts": {"heading": "Menlo-Bold", "body": "HelveticaNeue",
+        "about": "Banknote engraving: guilloche line work in vault green, the figure in the oval, Big Caslon and Helvetica Neue / Geeza Pro",
+        "use_for": "finance, fintech and investor updates",
+        "theme": "Basic White", "background": "#EEF1E4", "look": "ledger",
+        "fonts": {"heading": "BigCaslon-Medium", "body": "HelveticaNeue",
                   "heading_ar": "GeezaPro-Bold", "body_ar": "GeezaPro",
                   "family": "Helvetica Neue", "family_ar": "Geeza Pro"},
-        "colors": {"title": "#F4F5F7", "body": "#B9C0CC", "subtitle": "#8C9BFF", "accent": "#8C9BFF",
-                   "header_fill": "#8C9BFF", "header_text": "#0B0D14", "band": "#F1F2F6", "table_text": "#17191F"},
-        "scale": {"title_slide": {"title": 92, "body": 42}, "content": {"title": 58, "body": 44}},
+        "colors": {"title": "#0C2A23", "body": "#0C2A23", "subtitle": "#2E6B57", "accent": "#2E6B57",
+                   "header_fill": "#0C2A23", "header_text": "#EEF1E4", "band": "#E1E8D4", "total": "#9FE3B4"},
+        "scale": {"title_slide": {"title": 120, "body": 38}, "content": {"title": 88, "body": 46}},
         "arabic_scale": 1.1,
-        "motif": {"style": "dots", "color": "#8C9BFF"},
+    },
+    "console": {
+        "about": "One-bit pictures: amber, black and putty drawn in dots, Rockwell and Menlo / Damascus",
+        "use_for": "demos and technical talks",
+        "theme": "Basic White", "background": "#D9D3C3", "look": "console",
+        "fonts": {"heading": "Rockwell-Bold", "body": "Menlo-Regular",
+                  "heading_ar": "DamascusBold", "body_ar": "DamascusMedium",
+                  "family": "Menlo", "family_ar": "Damascus"},
+        "colors": {"title": "#0E0E0C", "body": "#0E0E0C", "subtitle": "#7A4200", "accent": "#7A4200",
+                   "header_fill": "#0E0E0C", "header_text": "#FFA31A", "band": "#CDC6B4", "total": "#FFA31A"},
+        "scale": {"title_slide": {"title": 110, "body": 34}, "content": {"title": 88, "body": 42}},
+        "arabic_scale": 1.2,
     },
     "launch": {
-        "about": "One idea at full volume: oversized heavy headings, one orange signal, Avenir Next / Damascus",
+        "about": "A one-colour stage: giant condensed headings, a covered object unveiled on the last slide, Impact and Helvetica Neue / Geeza Pro",
         "use_for": "product launches and single-message decks",
-        "theme": "Basic White", "background": "#FFFFFF",
-        "fonts": {"heading": "AvenirNext-Heavy", "body": "AvenirNext-Medium",
-                  "heading_ar": "DamascusBold", "body_ar": "DamascusMedium",
-                  "family": "Avenir Next", "family_ar": "Damascus"},
-        "colors": {"title": "#111111", "body": "#4B4F54", "subtitle": "#C2410C", "accent": "#C2410C",
-                   "header_fill": "#111111", "header_text": "#FFFFFF", "band": "#F5F5F5"},
-        "scale": {"title_slide": {"title": 132, "body": 48}, "content": {"title": 80, "body": 50}},
-        "arabic_scale": 1.1,
-        "motif": {"style": "solid", "color": "#F04E0F"},
+        "theme": "Basic White", "background": "#F3F0E8", "look": "launch",
+        "fonts": {"heading": "Impact", "body": "HelveticaNeue-Medium",
+                  "heading_ar": "GeezaPro-Bold", "body_ar": "GeezaPro",
+                  "family": "Helvetica Neue", "family_ar": "Geeza Pro"},
+        "colors": {"title": "#0B0B0B", "body": "#0B0B0B", "subtitle": "#C2300A", "accent": "#C2300A",
+                   "header_fill": "#0B0B0B", "header_text": "#F3F0E8", "band": "#E9E5DA", "total": "#FF4A1A"},
+        "scale": {"title_slide": {"title": 150, "body": 40}, "content": {"title": 110, "body": 48}},
+        "arabic_scale": 1,
     },
     "diwan": {
-        "about": "Arabic first: geometric Kufi headings, centred, deep green with a gold star pattern, Kufi and Geeza Pro / Avenir Next",
+        "about": "Arabic first: one line carved in stone runs through the deck, with lapis and brass, Kufi and Geeza Pro / Baskerville",
         "use_for": "government, institutions and Arabic reports",
-        "theme": "Classic White", "background": "#FFFFFF",
-        "fonts": {"heading": "AvenirNext-Bold", "body": "AvenirNext-Regular",
+        "theme": "Basic White", "background": "#E6DFCF", "look": "diwan",
+        "fonts": {"heading": "Baskerville-Bold", "body": "AvenirNext-Regular",
                   "heading_ar": "KufiStandardGK", "body_ar": "GeezaPro",
                   "family": "Avenir Next", "family_ar": "Geeza Pro"},
-        "colors": {"title": "#14532D", "body": "#1F2937", "subtitle": "#8A5A0B", "accent": "#8A5A0B",
-                   "header_fill": "#14532D", "header_text": "#FFFFFF", "band": "#F1F7F3"},
-        "scale": {"title_slide": {"title": 104, "body": 44}, "content": {"title": 68, "body": 46}},
-        "arabic_scale": 1.1,
-        "motif": {"style": "stars", "color": "#14532D", "detail": "#C9A227"},
+        "colors": {"title": "#13224A", "body": "#13224A", "subtitle": "#6A4D08", "accent": "#6A4D08",
+                   "header_fill": "#13224A", "header_text": "#E6DFCF", "band": "#D9D0BC", "total": "#D4A93A"},
+        "scale": {"title_slide": {"title": 120, "body": 38}, "content": {"title": 90, "body": 48}},
+        "arabic_scale": 1,
     },
     "majlis": {
-        "about": "Arabic first: bookish Naskh on cream paper, burgundy arches and bronze, Al Nile / Palatino",
+        "about": "Arabic first: woven cloth in red, saffron, black and wool white, Al Nile / Rockwell and Avenir Next",
         "use_for": "culture, hospitality, events and invitations",
-        "theme": "Cream Paper", "background": "#F7F0D3",
-        "fonts": {"heading": "Palatino-Bold", "body": "Palatino-Roman",
+        "theme": "Basic White", "background": "#EFE7D6", "look": "majlis",
+        "fonts": {"heading": "Rockwell-Bold", "body": "AvenirNext-Regular",
                   "heading_ar": "AlNile-Bold", "body_ar": "AlNile",
-                  "family": "Palatino", "family_ar": "Al Nile"},
-        "colors": {"title": "#6B1D2E", "body": "#3B2F2A", "subtitle": "#7A4B1E", "accent": "#7A4B1E",
-                   "header_fill": "#6B1D2E", "header_text": "#FFF9EC", "band": "#FBF6E6"},
-        "scale": {"title_slide": {"title": 100, "body": 44}, "content": {"title": 68, "body": 46}},
+                  "family": "Avenir Next", "family_ar": "Al Nile"},
+        "colors": {"title": "#17120F", "body": "#17120F", "subtitle": "#A3201A", "accent": "#A3201A",
+                   "header_fill": "#17120F", "header_text": "#EFE7D6", "band": "#E3D9C4", "total": "#F2A20C"},
+        "scale": {"title_slide": {"title": 120, "body": 42}, "content": {"title": 96, "body": 50}},
         "arabic_scale": 1.2,
-        "motif": {"style": "arches", "color": "#6B1D2E", "detail": "#D9A441"},
     },
 }
 
@@ -205,8 +200,8 @@ def contrast(a: str, b: str) -> float:
 
 def list_kits() -> list[dict]:
     """Presets, then the kits you saved (marked saved: true)."""
-    out = [{"name": k, "about": v["about"], "use_for": v["use_for"], "theme": v["theme"], "fonts": v["fonts"], "colors": v["colors"]}
-           for k, v in KITS.items()]
+    out = [{"name": k, "about": v["about"], "use_for": v["use_for"], "theme": v["theme"], "fonts": v["fonts"], "colors": v["colors"],
+            **({"look": True} if v.get("look") else {})} for k, v in KITS.items()]
     for name, v in sorted(_saved_kits().items()):
         out.append({"name": name, "about": v.get("about", "saved kit"), "theme": v.get("theme"),
                     "fonts": v.get("fonts", {}), "colors": v.get("colors", {}), "saved": True})
@@ -252,7 +247,7 @@ def save_kit(name: str, kit, *, overwrite: bool = False) -> dict:
         raise DesignError(f"a kit named {name!r} is already saved; pass overwrite=true to replace it")
     record = {"name": name, "about": k.get("about") if k.get("about") != "custom kit" else "saved kit",
               "theme": k["theme"], "background": k["background"], "fonts": k["fonts"], "colors": k["colors"],
-              **{key: k[key] for key in ("scale", "arabic_scale", "motif") if k.get(key)}}
+              **{key: k[key] for key in ("scale", "arabic_scale") if k.get(key)}}
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(f".{uuid.uuid4().hex[:8]}.tmp")
     tmp.write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding="utf-8")
@@ -277,7 +272,12 @@ def get_kit(kit) -> dict:
     titles and body text need 4.5:1 against the background, table text 4.5:1 on its fill."""
     if isinstance(kit, str):
         if kit in KITS:
-            return {**KITS[kit], "name": kit}
+            k = {**KITS[kit], "name": kit}
+            if k.get("look"):
+                from iwork_studio.keynote_look import look
+
+                k["series"] = look(k["look"])["series"]
+            return k
         saved = _saved_kits()
         if kit not in saved:
             raise DesignError(f"unknown kit {kit!r}; kits: {sorted(KITS)}, saved: {sorted(saved)} "
@@ -295,15 +295,13 @@ def get_kit(kit) -> dict:
          "colors": {**base["colors"], **(kit.get("colors") or {})}}
     if kit.get("scale") or base.get("scale"):
         k["scale"] = _check_scale({**base.get("scale", {}), **(kit.get("scale") or {})})
-    # An Arabic size boost belongs to the base's Arabic faces, a motif to the base's colours.
+    # An Arabic size boost belongs to the base's Arabic faces.
     own = kit.get("fonts") or {}
     boost = kit.get("arabic_scale") or (base.get("arabic_scale") if not {"heading_ar", "body_ar"} & set(own) else None)
     if boost:
         if isinstance(boost, bool) or not isinstance(boost, (int, float)) or not 1 <= boost <= 1.6:
             raise DesignError(f"arabic_scale must be 1 to 1.6, not {boost!r}")
         k["arabic_scale"] = boost
-    if kit.get("motif"):
-        k["motif"] = _check_motif(kit["motif"])
     for name, value in [("background", k["background"]), *k["colors"].items()]:
         if not _HEX.match(str(value)):
             raise DesignError(f"colour {name}={value!r} must be #RRGGBB")
@@ -321,17 +319,6 @@ def get_kit(kit) -> dict:
     if contrast(k["colors"]["header_text"], k["colors"]["header_fill"]) < 4.5:
         raise DesignError("header_text on header_fill needs 4.5:1 contrast")
     return k
-
-
-def _check_motif(motif) -> dict:
-    from iwork_studio.motif import STYLES
-
-    if not isinstance(motif, dict) or motif.get("style") not in STYLES or set(motif) - {"style", "color", "detail"}:
-        raise DesignError(f'motif must look like {{"style": "solid", "color": "#14532D"}}; styles: {sorted(STYLES)}')
-    for key in ("color", "detail"):
-        if (key == "color" or motif.get(key)) and not _HEX.match(str(motif.get(key))):
-            raise DesignError(f"motif {key}={motif.get(key)!r} must be #RRGGBB")
-    return motif
 
 
 def _check_scale(scale: dict) -> dict:
@@ -571,68 +558,6 @@ def _is_cover(slide: dict) -> bool:
 
     # "Title - Top" also carries bullets, charts and tables: a cover only as the first slide.
     return slide["slide"] == 1 or (slide.get("layout") in _TITLE_LAYOUTS and slide.get("layout") != "Title - Top")
-
-
-def add_motif(path, kit, **kw) -> dict | None:
-    """The kit's motif on every slide with room for it (see motif.py), in one pass. None if the
-    kit has no motif or no slide has room."""
-    import tempfile
-
-    from iwork_studio import keynote_slides as ks
-    from iwork_studio import keynote_theme as kt
-    from iwork_studio import motif
-
-    k = get_kit(kit)
-    m = k.get("motif")
-    if not m:
-        return None
-    st = kt.read_style(path)
-    if not st.get("width") or not st.get("height"):
-        return None
-    width, height = float(st["width"]), float(st["height"])
-    with tempfile.TemporaryDirectory() as tmp:
-        files: dict[tuple, str] = {}
-        places = []
-        for s in st["slides"]:
-            cover = _is_cover(s)
-            spot = motif.layout(s, width, height, cover) if s.get("images") is not None else None
-            if spot is None:
-                continue
-            y, h = spot
-            key = (cover, round(h))
-            if key not in files:
-                f = Path(tmp).resolve() / f"motif-{len(files)}.png"
-                f.write_bytes(motif.png(m["style"] if cover else "solid", round(width) * 2, round(h) * 2,
-                                        m["color"], m.get("detail"),
-                                        unit=2 * width / max(1, round(2 * width / (0.24 * height)))))  # whole repeats
-                files[key] = str(f)
-            places.append({"n": s["slide"], "image": files[key], "y": height - round(h) if cover else y})
-        if not places:
-            return None
-
-        def plan(before):
-            on = {p["n"] for p in places}
-
-            def expect(b, a):
-                kt._same_slide_count(b, a)
-                for x, z in zip(b["slides"], a["slides"]):
-                    if kt._sig(x) != kt._sig(z):
-                        raise ks.SlideOpVerificationError(f"slide {x['slide']} text changed")
-                    want = (x["images"] or 0) + (1 if x["slide"] in on else 0)
-                    if z.get("images") != want:
-                        raise ks.SlideOpVerificationError(f"slide {x['slide']} has {z.get('images')} images, expected {want}")
-
-            script = """    for (const p of params.places) {
-      const s = doc.slides[p.n - 1];
-      s.images.push(app.Image({file: Path(p.image)}));
-      const placed = s.images[s.images.length - 1];
-      placed.width = params.width;
-      placed.position = {x: 0, y: p.y};
-    }
-"""
-            return script, {"places": places, "width": width}, expect, {"slides": sorted(on)}
-
-        return kt._run(path, "add_motif", plan, **kw)
 
 
 def apply_to_keynote(path, kit="executive", *, set_theme: bool = True, **kw) -> dict:

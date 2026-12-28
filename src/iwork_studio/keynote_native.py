@@ -15,6 +15,7 @@ byte, and the result is read back before it replaces the deck.
 from __future__ import annotations
 
 import copy
+import hashlib
 import os
 import re
 import uuid
@@ -49,6 +50,7 @@ class _Deck:
         self.files: dict[str, IWAFile] = {}
         self.objects: dict[int, tuple[str, object]] = {}
         self.touched: set[str] = set()
+        self.added: dict[str, bytes] = {}
         with zipfile.ZipFile(self.path) as z, warnings.catch_warnings():
             warnings.simplefilter("ignore")
             for name in z.namelist():
@@ -83,10 +85,15 @@ class _Deck:
             with zipfile.ZipFile(self.path) as src, zipfile.ZipFile(tmp, "w", zipfile.ZIP_STORED) as dst:
                 for info in src.infolist():
                     dst.writestr(info, new.get(info.filename, src.read(info)), compress_type=info.compress_type)
+                for name, data in self.added.items():
+                    dst.writestr(name, data)
             with zipfile.ZipFile(self.path) as src, zipfile.ZipFile(tmp) as out, warnings.catch_warnings():
                 warnings.simplefilter("ignore")
-                if out.namelist() != src.namelist():
+                if out.namelist() != [*src.namelist(), *self.added]:
                     raise WriteVerificationError("the rewritten deck lost a part")
+                for name, data in self.added.items():
+                    if out.read(name) != data:
+                        raise WriteVerificationError(f"{name} didn't read back as written")
                 for name in src.namelist():
                     if name not in new:
                         if out.read(name) != src.read(name):
@@ -96,6 +103,95 @@ class _Deck:
             os.replace(tmp, self.path)
         finally:
             tmp.unlink(missing_ok=True)
+
+
+    def _package(self):
+        return next(((n, o) for _, n, o in self.of_type("PackageMetadata")), (None, None))
+
+    def _next_id(self) -> int:
+        name, meta = self._package()
+        meta.last_object_identifier += 1
+        self.touched.add(name)
+        return meta.last_object_identifier
+
+    def twin(self, ident: int) -> int | None:
+        """A copy of the style `ident`, registered everywhere the original is. Returns its
+        identifier, or None when the file isn't laid out as expected."""
+        name, style = self.objects[ident]
+        sheet_name, sheet = self.get(_base(style).stylesheet)
+        _, meta = self._package()
+        chunk = next((c for c in self.files[name].chunks for a in c.archives if a.header.identifier == ident), None)
+        if sheet is None or meta is None or chunk is None or any(map(self.has_charts, (name, sheet_name))):
+            return None
+        new = self._next_id()
+        segment = copy.deepcopy(next(a for a in chunk.archives if a.header.identifier == ident))
+        segment.header.identifier = new
+        base = _base(segment.objects[0])
+        base.ClearField("style_identifier")  # the theme's own name for the original
+        chunk.archives.append(segment)
+        self.objects[new] = (name, segment.objects[0])
+        sheet.styles.add(identifier=new)
+        if base.HasField("parent"):
+            for entry in sheet.parent_to_children_style_map:
+                if entry.parent.identifier == base.parent.identifier:
+                    entry.children.add(identifier=new)
+        for component in meta.components:  # the package's own index of who uses what
+            for ref in [r for r in component.external_references if r.object_identifier == ident]:
+                component.external_references.add().CopyFrom(ref)
+                component.external_references[-1].object_identifier = new
+            if any(e.identifier == ident for e in component.object_uuid_map_entries):
+                entry, value = component.object_uuid_map_entries.add(identifier=new), uuid.uuid4().int
+                entry.uuid.lower, entry.uuid.upper = value & (2**64 - 1), value >> 64
+        self.touched.update((name, sheet_name))
+        return new
+
+    def _infos(self, name: str, ident: int):
+        return (info for c in self.files[name].chunks for a in c.archives if a.header.identifier == ident
+                for info in a.header.message_infos)
+
+    def repoint(self, name: str, ident: int, swap: dict[int, int | None]) -> None:
+        """Keep the object's own list of references in step after swapping some (None: dropped)."""
+        for info in self._infos(name, ident):
+            refs = [swap.get(r, r) for r in info.object_references]
+            del info.object_references[:]
+            info.object_references.extend(r for r in refs if r is not None)
+        self.touched.add(name)
+
+    def add_picture(self, filename: str, data: bytes, size: tuple[float, float]) -> int:
+        """Store a picture in the package. Returns its identifier; `use_picture` ties it to an object."""
+        _, meta = self._package()
+        ident = self._next_id()
+        stem, dot, ext = filename.rpartition(".")
+        stored = f"{stem}-{ident}{dot}{ext}"
+        known = next((d.attributes.ListFields() for d in meta.datas if d.attributes.ListFields()), [])
+        info = meta.datas.add(identifier=ident, digest=hashlib.sha1(data).digest(), preferred_file_name=filename,
+                              file_name=stored, materialized_length=len(data))
+        for field, _ in known:  # what the theme's own pictures carry
+            attributes = info.attributes.Extensions[field]
+            attributes.pixel_size.width, attributes.pixel_size.height = size
+            attributes.should_be_interpreted_as_generic_if_untagged = False
+        self.added[f"Data/{stored}"] = data
+        return ident
+
+    def use_picture(self, ident: int, owner: int) -> None:
+        name, _ = self.objects[owner]
+        _, meta = self._package()
+        for component in meta.components:
+            if any(e.identifier == owner for e in component.object_uuid_map_entries):
+                used = next((u for u in component.data_references if u.data_identifier == ident), None)
+                if used is None:
+                    used = component.data_references.add(data_identifier=ident)
+                used.object_reference_list.add(object_identifier=owner, count=1)
+        for message in self._infos(name, owner):
+            message.data_references.append(ident)
+        self.touched.add(name)
+
+
+def _base(style):
+    """The part every style shares (its name, parent and stylesheet), however deep it sits."""
+    while "stylesheet" not in style.DESCRIPTOR.fields_by_name:
+        style = style.super
+    return style
 
 
 def _utf16(text: str) -> int:
@@ -152,12 +248,14 @@ def _set_color(color, hexcolor: str) -> None:
 def chart_palette(kit: dict) -> list[str]:
     """Six series colours from the kit: its signature colour first, then its heading or accent
     colour, then quieter mixes."""
-    from iwork_studio.design import _mix, contrast
+    from iwork_studio.design import _mix
 
     c, bg = kit["colors"], kit["background"]
-    sign = (kit.get("motif") or {}).get("color") or c["accent"]
-    first = sign if contrast(sign, bg) >= 3 else c["accent"]
-    second = c["title"] if c["title"].upper() != first.upper() else c["accent"]
+    if kit.get("series"):  # a kit with its own look names its first three
+        a, b, d = kit["series"]
+        return [a, b, d, _mix(a, bg, 0.45), _mix(b, bg, 0.45), _mix(a, b, 0.5)]
+    first = c["accent"]
+    second = c["title"] if c["title"].upper() != first.upper() else c["body"]
     return [first, second, _mix(first, bg, 0.45), _mix(second, bg, 0.45), _mix(first, second, 0.5), _mix(c["body"], bg, 0.35)]
 
 
@@ -183,6 +281,8 @@ def _style_charts(deck: _Deck, kit: dict) -> int:
             name, style = deck.get(ref)
             if style is not None and style.char_properties.HasField("font_name"):
                 style.char_properties.font_name = kit["fonts"]["body"]
+                if kit.get("series"):  # labels sit on the kit's own artwork, not on the theme's white
+                    _set_color(style.char_properties.font_color, kit["colors"]["body"])
                 deck.touched.add(name)
     return count
 
@@ -217,39 +317,14 @@ def _table_width(deck: _Deck, model) -> float:
 def _own_style(deck: _Deck, ident: int, models: list) -> int | None:
     """Give `models` their own copy of the table style `ident`, which other tables keep using.
     Returns the copy's identifier, or None when the file isn't laid out as expected."""
-    name, style = deck.objects[ident]
-    sheet_name, sheet = deck.get(style.super.stylesheet)
-    package_name, meta = next(((n, o) for _, n, o in deck.of_type("PackageMetadata")), (None, None))
-    chunk = next((c for c in deck.files[name].chunks for a in c.archives if a.header.identifier == ident), None)
-    if sheet is None or meta is None or chunk is None:
+    if any(deck.has_charts(m[0]) for m in models):
         return None
-    if any(deck.has_charts(n) for n in {name, sheet_name, *(m[0] for m in models)}):
+    new = deck.twin(ident)
+    if new is None:
         return None
-    new = meta.last_object_identifier + 1
-    meta.last_object_identifier = new
-    segment = copy.deepcopy(next(a for a in chunk.archives if a.header.identifier == ident))
-    segment.header.identifier = new
-    twin = segment.objects[0]
-    twin.super.ClearField("style_identifier")  # the theme's own name for the original
-    chunk.archives.append(segment)
-    deck.objects[new] = (name, twin)
-    sheet.styles.add(identifier=new)
     for model_name, model_id, model in models:
         model.table_style.identifier = new
-        deck.touched.add(model_name)
-        for a in (a for c in deck.files[model_name].chunks for a in c.archives if a.header.identifier == model_id):
-            for info in a.header.message_infos:
-                refs = [new if r == ident else r for r in info.object_references]
-                del info.object_references[:]
-                info.object_references.extend(refs)
-    for component in meta.components:  # the package's own index of who uses what
-        for ref in [r for r in component.external_references if r.object_identifier == ident]:
-            component.external_references.add().CopyFrom(ref)
-            component.external_references[-1].object_identifier = new
-        if any(e.identifier == ident for e in component.object_uuid_map_entries):
-            entry, value = component.object_uuid_map_entries.add(identifier=new), uuid.uuid4().int
-            entry.uuid.lower, entry.uuid.upper = value & (2**64 - 1), value >> 64
-    deck.touched.update((name, sheet_name, package_name))
+        deck.repoint(model_name, model_id, {ident: new})
     return new
 
 

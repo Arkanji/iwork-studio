@@ -12,7 +12,7 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from iwork_studio import design, motif, keynote_io, keynote_slides as ks, keynote_theme as kt, numbers_structure as ns  # noqa: E402
+from iwork_studio import design, keynote_io, keynote_slides as ks, keynote_theme as kt, numbers_structure as ns  # noqa: E402
 from iwork_studio.numbers_format import read_layout  # noqa: E402
 
 
@@ -394,84 +394,9 @@ def test_keynote_design_scales_type_to_deck_height(deck):
     assert sizes == {63, 37} and k  # 88 → 63 on the title slide, 52 → 37 on content slides
 
 
-# ── motifs ───────────────────────────────────────────────────────────────────
-
-
-def _pixels(png: bytes):
-    import struct
-    import zlib
-
-    w, h = struct.unpack(">II", png[16:24])
-    size = struct.unpack(">I", png[33:37])[0]
-    raw = zlib.decompress(png[41:41 + size])
-    return w, h, lambda x, y: tuple(raw[y * (w * 4 + 1) + 1 + x * 4:][:4])
-
-
-@pytest.mark.parametrize("style", sorted(motif.STYLES))
-def test_motif_png_is_valid_and_reaches_the_bottom(style):
-    data = motif.png(style, 200, 60, "#14532D", "#C9A227", unit=40)
-    assert data.startswith(b"\x89PNG") and data.endswith(b"IEND\xaeB`\x82")
-    w, h, at = _pixels(data)
-    assert (w, h) == (200, 60)
-    assert any(at(x, h - 5)[3] == 255 for x in range(w))
-
-
-def _box(text, y, h):
-    return {"text": text, "x": 50, "y": y, "w": 900, "h": h}
-
-
-def test_motif_keeps_clear_of_text():
-    cover = {"slide": 1, "items": [_box("Title", 146, 260), _box("Sub", 402, 115), _box("", 682, 36)]}
-    y, h = motif.layout(cover, 1024, 768, True)
-    assert y > 517 and y + h == 768
-    cover["items"].append(_box("Author", 690, 40))
-    assert motif.layout(cover, 1024, 768, True) is None  # no room under the text
-    assert motif.layout({"items": [_box("T", 60, 80)]}, 1024, 768, False) == (0.0, 11)
-    assert motif.layout({"items": [_box("T", 2, 80)]}, 1024, 768, False) is None
-    assert motif.layout({"items": [{"text": "T"}]}, 1024, 768, True) is None  # position unknown
-
-
-def test_add_motif_places_and_checks(tmp_path, monkeypatch):
-    d = tmp_path / "d.key"
-    d.write_bytes((REPO / "tests" / "fixtures" / "arabic.key").read_bytes())
-    before_bytes = d.read_bytes()
-    style = {"width": 1024, "height": 768, "slides": [
-        {"slide": 1, "layout": "Title", "images": 0, "items": [_item(0, "T", 100, 10) | {"w": 900, "h": 200}]},
-        {"slide": 2, "layout": "Title - Top", "images": 1, "items": [_item(0, "U", 50, 10) | {"w": 900, "h": 80}]}]}
-    state = {"done": False, "land": True}
-
-    def read(p):
-        st = copy.deepcopy(style)
-        if state["done"] and state["land"]:
-            for s in st["slides"]:
-                s["images"] += 1
-        return st
-
-    def jxa(body, params, timeout=None):
-        state["done"], state["places"] = True, params["places"]
-        assert all(Path(p["image"]).is_file() for p in params["places"])
-        Path(params["path"]).write_bytes(b"app wrote this")
-        return {"ok": True}
-
-    monkeypatch.setattr(kt, "read_style", read)
-    monkeypatch.setattr(ks, "_jxa", jxa)
-    monkeypatch.setattr(keynote_io, "read_key", lambda p: {})
-    assert design.add_motif(d, "executive") is None  # no motif: nothing opened or written
-    assert design.add_motif(d, "diwan")["slides"] == [1, 2]
-    assert state["places"][0]["y"] > 300 and state["places"][1]["y"] == 0  # "Title - Top" isn't a cover
-    d.write_bytes(before_bytes)
-    state.update(done=False, land=False)
-    with pytest.raises(ks.SlideOpVerificationError, match="images"):
-        design.add_motif(d, "diwan")
-    assert d.read_bytes() == before_bytes
-
-
-def test_custom_kit_motif_and_arabic_scale():
-    k = design.get_kit({"motif": {"style": "solid", "color": "#0055AA"}, "arabic_scale": 1.2})
-    assert k["motif"]["color"] == "#0055AA" and k["arabic_scale"] == 1.2
-    assert "motif" not in design.get_kit({"base": "diwan"})  # a preset's pattern isn't your brand's
+def test_custom_kit_arabic_scale_and_look():
+    assert design.get_kit({"arabic_scale": 1.2})["arabic_scale"] == 1.2
+    assert "look" not in design.get_kit({"base": "diwan"})  # a preset's artwork isn't your brand's
     assert "arabic_scale" not in design.get_kit({"base": "majlis", "fonts": {"heading_ar": "GeezaPro-Bold"}})
-    for bad in ({"motif": {"style": "neon", "color": "#000000"}}, {"motif": {"style": "solid", "color": "red"}},
-                {"arabic_scale": 3}):
-        with pytest.raises(design.DesignError):
-            design.get_kit(bad)
+    with pytest.raises(design.DesignError):
+        design.get_kit({"arabic_scale": 3})

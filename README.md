@@ -130,12 +130,14 @@ Twelve **design kits** turn a plain deck or table into something you'd present: 
 | `teal` | Fresh and confident: deep teal |
 | `analytics` | Data-forward: strong blue, amber highlights |
 | `midnight` | Dark stage: near-black slides, white titles, mint accent |
-| `manuscript` | Warm paper: ink serif headings, for essays and research |
-| `ledger` | Light and precise: large thin headings, violet accent |
-| `console` | Black canvas: monospaced headings, for demos and technical talks |
-| `launch` | One idea at full volume: heavy headings, one orange signal |
-| `diwan` | Arabic first: Kufi headings, deep green, a gold star pattern |
-| `majlis` | Arabic first: Naskh on cream paper, burgundy arches |
+| `manuscript` | A folded sheet in raking light, one blue pencil line: essays, strategy, research |
+| `ledger` | Banknote engraving in green and mint: finance, investor updates, product reviews |
+| `console` | One-bit dot pictures in amber, black and putty: demos and technical talks |
+| `launch` | A one-colour stage and giant headings, something unveiled at the end: launches |
+| `diwan` | Arabic first: one line carved through limestone, lapis and brass: institutions |
+| `majlis` | Arabic first: woven bands in madder, saffron and black: culture and events |
+
+The last six are designed slide by slide: their own artwork and nine slide types (cover, section, statement, number, bullets, chart, table, quote, closing), built as real Keynote layouts. Everything you read stays live text, and the design mirrors itself for a deck in the other direction.
 
 Build with one (`keynote_build_deck(..., kit="midnight")`), restyle anything (`keynote_apply_design`, `numbers_apply_design`), or bring your brand as colours and fonts — contrast is checked. Agents also get a [design guide](https://github.com/Arkanji/iwork-studio/blob/main/skill-pack/references/design-guide.md): one idea per slide, titles that state the takeaway, right-aligned numbers, restrained colour.
 

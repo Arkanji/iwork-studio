@@ -1127,9 +1127,10 @@ def slideshow(action: str, path=None, *, from_slide: int = 1) -> dict:
 _KINDS = {".numbers": "Numbers", ".key": "Keynote", ".pages": "Pages"}
 
 
-def create_document(path, template: str | None = None) -> dict:
+def create_document(path, template: str | None = None, *, size: tuple[int, int] | None = None) -> dict:
     """New .numbers / .key / .pages from Apple's built-in templates (Keynote: themes).
-    The app saves the new document into a temp folder; it's checked, then moved into place."""
+    The app saves the new document into a temp folder; it's checked, then moved into place.
+    size = (width, height) sets a new Keynote deck's slide size."""
     dst = Path(path).expanduser().resolve()
     kind = _KINDS.get(dst.suffix.lower())
     if not kind:
@@ -1156,7 +1157,7 @@ def create_document(path, template: str | None = None) -> dict:
     }}
   }}
   const before = ids();
-  app.documents.push(app.Document({{{prop}: app.{coll}.byName(want)}}));
+  app.documents.push(app.Document({{{prop}: app.{coll}.byName(want), ...(params.size || {{}})}}));
   let fresh = [];
   for (let i = 0; i < 50 && !fresh.length; i++) {{
     fresh = ids().filter(id => !before.includes(id));
@@ -1173,7 +1174,8 @@ def create_document(path, template: str | None = None) -> dict:
   }}
   return JSON.stringify({{template: want}});"""
     try:
-        out = _jxa(kind, body, {"template": template, "out": str(tmp)})
+        out = _jxa(kind, body, {"template": template, "out": str(tmp),
+                                "size": {"width": size[0], "height": size[1]} if size and kind == "Keynote" else None})
         if out.get("unknown"):
             raise AppOpError(f"unknown template {out['unknown']!r}; available: {out['available']}")
         if out.get("unidentified") is not None:

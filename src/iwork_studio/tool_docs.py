@@ -156,8 +156,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "name": 'Name to save under, e.g. "Acme" (letters, digits, spaces, - or _; not a preset name).',
         "kit": '{"fonts": {...}, "colors": {...}, "theme": "...", "background": "#RRGGBB", "base": "<preset>"} '
                "or a preset name to copy. Optional: colors.subtitle (a cover's second line), arabic_scale "
-               '(1 to 1.6), motif {"style": "solid|slope|dots|stars|arches", "color": "#RRGGBB", "detail": "#RRGGBB"} '
-               "(drawn on new decks).",
+               '(1 to 1.6). A preset\'s artwork isn\'t copied.',
         "overwrite": "true = replace a saved kit with the same name.",
     },
     "iwork_delete_design_kit": {"name": "Name of the saved kit to delete (presets can't be deleted)."},
@@ -194,7 +193,9 @@ PARAMS: dict[str, dict[str, str]] = {
     "keynote_build_deck": {
         "path": "Where to create the new .key deck; it must not exist yet.",
         "slides": 'The outline: [{"title": "…", "body": ["bullet", …], "notes": "…", "layout": "…", "image": "/path.png", '
-                  '"chart": {…}, "table": {…}}, …]; see the tool description for chart and table.',
+                  '"chart": {…}, "table": {…}}, …]; see the tool description for chart and table. Kits with '
+                  'look: true also take "type" (cover, section, statement, number, bullets, chart, table, quote, '
+                  'closing; judged from the slide when omitted), "number": "62%", "kicker", "note" and "marker".',
         "theme": "Theme name from keynote_list_themes; the kit's theme is used when omitted.",
         "transition": 'Transition for every slide, e.g. "dissolve".',
     },
