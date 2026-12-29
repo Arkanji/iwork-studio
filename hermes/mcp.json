@@ -4,7 +4,7 @@
     "iwork-studio": {
       "type": "stdio",
       "command": "uvx",
-      "args": ["--from", "iwork-studio==2.7.0", "iwork-studio-mcp"],
+      "args": ["--from", "iwork-studio==2.8.0", "iwork-studio-mcp"],
       "env": {
         "IWORK_STUDIO_ROOTS": "${IWORK_STUDIO_ROOTS}",
         "IWORK_STUDIO_TOOLSETS": "${IWORK_STUDIO_TOOLSETS}"
