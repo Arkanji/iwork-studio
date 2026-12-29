@@ -31,7 +31,7 @@ PICTURES = {
        for d in ("manuscript-en", "ledger-en", "console-en", "launch-en", "diwan-ar", "majlis-ar")},
     "mirror": (2, [("diwan-en", 1), ("diwan-ar", 1), ("diwan-en", 4), ("diwan-ar", 4)]),
     "tables": (2, [("console-en", 7), ("diwan-ar", 7)]),
-    "restyle": (2, [(d, n) for n in (1, 2, 3) for d in ("restyle-before", "restyle-after")]),
+    "restyle": (2, [(d, n) for n in (1, 2) for d in ("restyle-before", "restyle-after")]),
 }
 WIDTH, GAP = 660, 14
 
@@ -49,7 +49,8 @@ def compose(slides_dir: Path, out: Path = GALLERY) -> list[str]:
         if any(len(have[d]) < n for d, n in cells):
             print(f"left as it is: {name} (slides missing)")
             continue
-        height = WIDTH * 9 // 16
+        with Image.open(have[cells[0][0]][0]) as im:  # Apple's own themes can be 4:3
+            height = round(WIDTH * im.height / im.width)
         rows = -(-len(cells) // cols)
         sheet = Image.new("RGBA", (cols * WIDTH + (cols - 1) * GAP, rows * height + (rows - 1) * GAP), (0, 0, 0, 0))
         rtl = all(d.endswith("-ar") for d, _ in cells)  # an Arabic deck's sheet reads from the right
