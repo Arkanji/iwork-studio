@@ -1,8 +1,8 @@
 <div dir="rtl">
 
-# iWork Studio
+# &rlm;iWork Studio
 
-[English](README.md) · **العربية**
+**العربية** · [English](README.md)
 
 ### دع الذكاء الاصطناعي يعمل على ملفات Numbers وKeynote وPages، وملفك في أمان.
 
@@ -39,7 +39,7 @@ curl -LsSf https://raw.githubusercontent.com/Arkanji/iwork-studio/main/install.s
 
 </div>
 
-**Claude Code، الأدوات والمهارة معًا:**
+**في Claude Code، الأدوات والمهارة معًا:**
 
 <div dir="ltr">
 
@@ -50,7 +50,7 @@ curl -LsSf https://raw.githubusercontent.com/Arkanji/iwork-studio/main/install.s
 
 </div>
 
-**Hermes Agent:**
+**في Hermes Agent:**
 
 <div dir="ltr">
 
@@ -63,7 +63,7 @@ hermes plugins enable iwork-studio
 
 ما زال Hermes يثبّت الإصدار 2.6.1 إلى أن يراجع التحديث. مع هذا الإصدار، احفظ مستندات iWork المفتوحة وأغلقها قبل أن تطلب ملفًا جديدًا. [أُصلح ذلك في 2.6.3](CHANGELOG.md#263).
 
-**Cursor وVS Code وCodex وأي تطبيق يدعم MCP:** شغّل هذا الأمر، والصق ما يطبعه في إعدادات MCP.
+**في Cursor وVS Code وCodex وأي تطبيق يدعم MCP:** شغّل هذا الأمر، والصق ما يطبعه في إعدادات MCP.
 
 <div dir="ltr">
 
