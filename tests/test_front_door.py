@@ -15,13 +15,13 @@ from iwork_studio import samples  # noqa: E402
 
 def test_samples_copy_and_never_overwrite(tmp_path):
     out = samples.copy_samples(tmp_path / "try")
-    assert len(out["copied"]) == 2 and out["try_it"]
+    assert len(out["copied"]) == len(samples.SAMPLES) == 3 and out["try_it"]
     doc = Document(str(tmp_path / "try" / "sample-sales.numbers"))
     names = [doc.sheets[i].name for i in range(len(doc.sheets))]
     assert names == ["Sales", "المبيعات"]
     (tmp_path / "try" / "sample-outline.md").write_text("mine")
     again = samples.copy_samples(tmp_path / "try")
-    assert again["copied"] == [] and len(again["skipped_existing"]) == 2
+    assert again["copied"] == [] and len(again["skipped_existing"]) == 3
     assert (tmp_path / "try" / "sample-outline.md").read_text() == "mine"
 
 

@@ -1,7 +1,8 @@
 """iWork Studio — sample files, so a first try needs nothing of the user's own.
 
   copy_samples(folder)   copies sample-sales.numbers (synthetic sales data, an English
-                         and an Arabic sheet) and sample-outline.md into `folder`;
+                         and an Arabic sheet) and a deck outline in each language
+                         (sample-outline.md, sample-outline-ar.md) into `folder`;
                          never overwrites a file that's already there
 """
 
@@ -13,14 +14,15 @@ from pathlib import Path
 __all__ = ["copy_samples", "SAMPLES", "TRY_IT"]
 
 _DIR = Path(__file__).resolve().parent / "samples"
-SAMPLES = ("sample-sales.numbers", "sample-outline.md")
+SAMPLES = ("sample-sales.numbers", "sample-outline.md", "sample-outline-ar.md")
 
 TRY_IT = [
     "Copy the iWork Studio samples to my Desktop, then turn sample-sales.numbers into a 5-slide board deck "
     "with the executive kit: a chart of the quarters and a table of the regions.",
-    "In sample-sales.numbers, style the Quarterly revenue table with the minimal kit and format Q1–Q4 as "
+    "In sample-sales.numbers, style the Quarterly revenue table with the banking kit and format Q1–Q4 as "
     "currency.",
-    "Build the same deck in Arabic from the المبيعات sheet, right-to-left, then check it with the design review.",
+    "Build the deck in sample-outline-ar.md with the diwan kit, chart and table from the المبيعات sheet, then check it "
+    "with the design review.",
 ]
 
 
