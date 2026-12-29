@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-12
 
-**Status**: GIF done (US1); gallery (US2) next
+**Status**: GIF done (US1); gallery (US2) built, before/after restyle still to render on a Mac
 
 **Target release**: v2.6.2 (GIF) / v2.7.x (gallery)
 

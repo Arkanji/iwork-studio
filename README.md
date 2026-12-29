@@ -12,6 +12,8 @@
 [![Arabic safe](https://img.shields.io/badge/Arabic%2FRTL-exact%20round--trips-informational)](#arabic--rtl)
 [![Undo](https://img.shields.io/badge/every%20write-backed%20up%20%2B%20undoable-success)](#the-safety-model)
 
+<a href="https://github.com/Arkanji/iwork-studio/blob/main/README.ar.md"><b>العربية</b></a>
+
 ### The safe way to let AI edit your Numbers, Keynote and Pages files.
 
 Designed decks from your data and your brand, checked as rendered. Arabic-ready.<br>
@@ -21,7 +23,7 @@ Every change is backed up, verified and undoable, and anything risky is refused,
 |:--|:--|:--|
 | Backup → change a copy → re-read and compare → atomic swap. Open files are left alone. One call undoes any change. | Turn a spreadsheet into a Keynote deck with chart and table slides in your brand kit, then review it as rendered. | Arabic and right-to-left text round-trip exactly, in every app and every export. |
 
-[**Install**](#install) · [Try it](#just-ask-in-english-or-arabic) · [Safety](#the-safety-model) · [What it can do](#what-it-can-do) · [All tools](#all-67-tools) · [For AI agents](#for-ai-agents) · [Changelog](https://github.com/Arkanji/iwork-studio/blob/main/CHANGELOG.md)
+[**Install**](#install) · [**Gallery**](https://github.com/Arkanji/iwork-studio/tree/main/gallery) · [Try it](#just-ask-in-english-or-arabic) · [Safety](#the-safety-model) · [What it can do](#what-it-can-do) · [All tools](#all-67-tools) · [For AI agents](#for-ai-agents) · [Changelog](https://github.com/Arkanji/iwork-studio/blob/main/CHANGELOG.md)
 
 <br>
 
@@ -64,7 +66,7 @@ That's it. The installer sets up [`uv`](https://docs.astral.sh/uv/) if needed, a
 
 ## Just ask, in English or Arabic
 
-**No file handy?** Ask *"copy the iWork Studio samples to my Desktop and turn sample-sales.numbers into a board deck"*. The samples are synthetic sales data with an English and an Arabic sheet.
+**No file handy?** Ask *"copy the iWork Studio samples to my Desktop and turn sample-sales.numbers into a board deck"*. The samples are synthetic sales data with an English and an Arabic sheet, and a deck outline in each language.
 
 > *"Build a 6-slide pitch deck for a solar-panel startup in the midnight kit, with speaker notes, and export it to PowerPoint."*
 >
@@ -137,7 +139,11 @@ Twelve **design kits** turn a plain deck or table into something you'd present: 
 | `diwan` | Arabic first: one line carved through limestone, lapis and brass: institutions |
 | `majlis` | Arabic first: woven bands in madder, saffron and black: culture and events |
 
-The last six are designed slide by slide: their own artwork and nine slide types (cover, section, statement, number, bullets, chart, table, quote, closing), built as real Keynote layouts. Everything you read stays live text, and the design mirrors itself for a deck in the other direction.
+<a href="https://github.com/Arkanji/iwork-studio/tree/main/gallery"><img src="https://raw.githubusercontent.com/Arkanji/iwork-studio/main/gallery/overview.webp" alt="Six cover slides built by iWork Studio, one per kit: manuscript, ledger, console and launch in English, diwan and majlis in Arabic" width="100%"></a>
+
+<sub>One outline, six kits, rendered by Keynote. <a href="https://github.com/Arkanji/iwork-studio/tree/main/gallery"><b>See the gallery</b></a>, with the outline behind every picture.</sub>
+
+The last six kits are designed slide by slide: their own artwork and nine slide types (cover, section, statement, number, bullets, chart, table, quote, closing), built as real Keynote layouts. Everything you read stays live text, and the design mirrors itself for a deck in the other direction.
 
 Build with one (`keynote_build_deck(..., kit="midnight")`), restyle anything (`keynote_apply_design`, `numbers_apply_design`), or bring your brand as colours and fonts — contrast is checked. Agents also get a [design guide](https://github.com/Arkanji/iwork-studio/blob/main/skill-pack/references/design-guide.md): one idea per slide, titles that state the takeaway, right-aligned numbers, restrained colour.
 
@@ -186,7 +192,7 @@ Writes are marked destructive and reads read-only, so clients can ask before wri
 | `iwork_capabilities` | What this machine can do: apps, GUI session, which routes work |
 | `iwork_read` | Any `.numbers` / `.key` / `.pages` → JSON. By sheet, table, range or slides; big files come in pages the AI can take in |
 | `iwork_find` | Find iWork files by kind and name (Spotlight on a Mac) |
-| `iwork_samples` | Copy sample files (synthetic sales data, English and Arabic) to try it with nothing of your own |
+| `iwork_samples` | Copy sample files (synthetic sales data and a deck outline, English and Arabic) to try it with nothing of your own |
 | `iwork_metadata` · `iwork_thumbnail` | Template, app builds, format version, slide count · the stored preview image |
 | `iwork_create` · `iwork_create_from_template` | New file from Apple's built-in templates · copy of your own file |
 | `iwork_list_templates` | Built-in templates (Numbers, Pages) and themes (Keynote) |

@@ -305,7 +305,7 @@ def iwork_capabilities() -> dict[str, Any]:
 
 @mcp.tool(annotations=KIT)
 def iwork_samples(folder: str) -> dict[str, Any]:
-    """Copy sample files (sample-sales.numbers with English and Arabic sheets of synthetic sales data, and sample-outline.md for a deck) into a folder, so a first try needs none of the user's own files. Never overwrites. Returns try-it prompts."""
+    """Copy sample files (sample-sales.numbers with English and Arabic sheets of synthetic sales data, and a deck outline in each language) into a folder, so a first try needs none of the user's own files. Never overwrites. Returns try-it prompts."""
     from iwork_studio import samples
 
     return _call(samples.copy_samples, _out_path(folder))
