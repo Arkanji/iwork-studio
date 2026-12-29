@@ -6,6 +6,16 @@ compare → atomic swap.
 
 ## Unreleased
 
+### Restyling
+
+- **Restyling a deck now looks like building one.** `keynote_apply_design` with one of the six designed kits gives an existing deck the kit's artwork and layouts. Each slide moves to the layout that fits what's on it: cover, section, statement, number, bullets, chart, table, quote or closing. Before, it only got a plain theme with new fonts and colours.
+- **Slides you arranged by hand stay arranged.** A slide with pictures, shapes or several objects keeps its layout and gets the kit's background, type and colours. The result lists those slides in `look_at`.
+- **4:3 decks stay 4:3**: the design is fitted to the deck's own slide size.
+- **Restyling with the plain kits no longer shrinks text.**
+- **One backup, all or nothing.** The work happens on a copy, and every word, note, chart, table and picture is checked before your file is replaced.
+
+### Gallery and Arabic
+
 A gallery, and the whole story in Arabic.
 
 - **[Gallery](gallery/README.md).** One outline built in the six designed kits, in English and Arabic, rendered by Keynote, with the outline and the prompt behind it. `scripts/make_gallery.py` rebuilds the pictures on a Mac.

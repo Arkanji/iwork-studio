@@ -238,7 +238,7 @@ Writes are marked destructive and reads read-only, so clients can ask before wri
 | `keynote_review_deck` | Design review of the rendered deck: off-slide and overflowing text, overlaps, small text, crowded slides |
 | `keynote_slide_image` | One slide as an image, to look at |
 | `keynote_set_slide_text` | Fill a slide's title and body |
-| `keynote_apply_design` | Restyle every slide from a design kit |
+| `keynote_apply_design` | Restyle every slide from a design kit, with its artwork and layouts if it has them |
 | `keynote_replace_text` | Find/replace on every slide, formatting untouched |
 | `keynote_list_slides` | Every slide's text, notes, hidden state and chart count |
 | `keynote_add_slide` · `keynote_duplicate_slide` · `keynote_delete_slide` · `keynote_move_slide` · `keynote_skip_slide` | Slide operations. Add takes layout, title, body and notes in one call; move takes one slide or the whole new order |
@@ -347,7 +347,7 @@ MCP server · CLI scripts · skill                     →  thin wrappers over t
 
 ```
 src/iwork_studio/   numbers_io · numbers_format · numbers_structure · keynote_io · keynote_slides · keynote_theme
-                    keynote_deck · keynote_look · keynote_native · keynote_table · design · review · preview
+                    keynote_deck · keynote_look · keynote_restyle · keynote_native · keynote_table · design · review · preview
                     pages_io · app_ops · exporter · format_check · render_verify · pdf · safety · backups
                     apps · fonts · helpers · samples · toolsets · mcp_server; looks/ = the kits' artwork
 mcpb/               Claude Desktop extension manifest (scripts/build_mcpb.sh builds the .mcpb)

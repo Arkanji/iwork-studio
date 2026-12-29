@@ -12,7 +12,7 @@ Principles paraphrased from Impeccable (Paul Bakaus, Apache-2.0) and UI/UX Pro M
 | Want | Call |
 |---|---|
 | A new designed deck | `keynote_build_deck(path, slides, kit="executive")` |
-| Restyle an existing deck | `keynote_apply_design(path, kit)` (preview first with `dry_run=true`) |
+| Restyle an existing deck | `keynote_apply_design(path, kit)` with a `look: true` kit for artwork and designed layouts (preview first with `dry_run=true`); then look at the slides in `look_at` |
 | A designed table | `numbers_create` → `numbers_apply_design(path, kit)` → `numbers_set_number_format` for money/% |
 | Numbers on a slide | a slide with `"chart": {"type": "bar", "from": "report.numbers", "columns": [...]}` or `"table": {"from": "report.numbers", "max_rows": 8}` — never numbers as bullets |
 | The user's brand | `iwork_extract_design_kit(file, name="Brand", save=true)` from a deck or table that has the look, then `kit="Brand"` anywhere; or `iwork_save_design_kit("Brand", {"colors": {"title": "#…", "body": "#…", "accent": "#…", "header_fill": "#…", "header_text": "#…", "band": "#…"}, "fonts": {…}})` — contrast is checked (4.5:1) |
@@ -32,7 +32,8 @@ type is judged from the slide; set `type` to choose: `cover`, `section`, `statem
 `kicker` (a short label), `note` (a side remark), `marker` (edition or date). Set `kicker` and
 `marker` on the first slide and they carry through. `left_out` in the result names anything a slide had no
 place for. Mix the types: five bullet slides in a row waste the design. Restyling an existing deck
-changes fonts and colours only.
+with one of these moves each slide to the layout that fits it; slides arranged by hand keep their
+arrangement and are listed in `look_at`. The other six kits change theme, fonts and colours only.
 
 ## Slides
 

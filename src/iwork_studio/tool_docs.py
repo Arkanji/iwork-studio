@@ -238,7 +238,7 @@ PARAMS: dict[str, dict[str, str]] = {
         "width": "Table width in points; omit for Keynote's default.",
     },
     "keynote_slide_image": {"width": "Image width in pixels (320–2560)."},
-    "keynote_apply_design": {"set_theme": "true = also switch to the kit's theme first."},
+    "keynote_apply_design": {"set_theme": "true = also switch to the kit's theme and, for a kit with its own look, its artwork and layouts. false = fonts and colours only."},
     "keynote_set_slide_text": {"title": "New title text; omit to leave it.",
                                "body": "New body: a string, or a list of bullets; omit to leave it."},
     "keynote_add_chart": {

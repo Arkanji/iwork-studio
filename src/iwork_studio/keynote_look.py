@@ -7,7 +7,7 @@ tables. The user can keep adding slides from the same layouts by hand.
 
   look(name)                    the look's data (looks/looks.json), or None
   slide_types(slides)           which of the nine slide types each outline entry is
-  dress(path, name, rtl, …)     restyle the layouts of a new deck, in the file
+  dress(path, name, rtl, …)     restyle the layouts of a deck, in the file (keynote_restyle: an existing one)
   fill_specs(…)                 what the app step writes on each slide
 
 The nine types: cover, section, statement, number, bullets, chart, table, quote, closing.
@@ -300,19 +300,39 @@ def _own_paragraph_style(deck, slide_name: str, shape, slide=None) -> tuple[int,
     return old, new, deck.objects[new][1]
 
 
-def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict:
-    """Restyle the layouts of a new deck. Nothing but the layouts, their styles and
-    the look of tables added later changes."""
+def fits(names) -> bool:
+    """Does a deck have every layout the slide types take over (or took over earlier)?"""
+    return all(t in names or _NEW_NAMES.get(t) in names for t in LAYOUTS.values())
+
+
+def layout_ids(path) -> dict[str, int]:
+    """Each layout's identifier in the file, by name. A name used twice is left out."""
+    from iwork_studio import keynote_native as kn
+
+    found = [(s.name, i) for i, _, s in kn._Deck(path).of_type("SlideArchive") if s.name]
+    names = [n for n, _ in found]
+    return {n: i for n, i in found if names.count(n) == 1}
+
+
+def dress(path, name: str, rtl: bool, installed: set[str] | None = None, *, size: tuple[float, float] = SIZE) -> dict:
+    """Restyle the layouts of a deck. Nothing but the layouts, their styles and the look of
+    tables added later changes. The slides are made `size`; on any other size than 1920 × 1080
+    the design is fitted to it, artwork and boxes alike."""
     from iwork_studio import keynote_native as kn
 
     data = look(name)
     mirrored = rtl != (data["direction"] == "rtl")
     deck = kn._Deck(path)
     for _, file, show in deck.of_type("ShowArchive"):
-        if (show.size.width, show.size.height) != SIZE:
-            show.size.width, show.size.height = SIZE
+        if (show.size.width, show.size.height) != tuple(size):
+            show.size.width, show.size.height = size
             deck.touched.add(file)
+    fx, fy = size[0] / SIZE[0], size[1] / SIZE[1]
+    technique = "ScaleToFill" if abs(fx / fy - 1) < 0.01 else "Stretch"  # boxes and artwork stay in step
     layouts = {s.name: (i, n, s) for i, n, s in deck.of_type("SlideArchive") if s.name}
+    for ours, new in _NEW_NAMES.items():  # dressed before, in another kit
+        if ours not in layouts and new in layouts:
+            layouts[ours] = layouts.pop(new)
     missing = {t for t in LAYOUTS.values() if t not in layouts}
     if missing:
         raise LookError(f"this theme has no layout named {sorted(missing)}")
@@ -330,8 +350,8 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
         fill = style.slide_properties.fill
         fill.Clear()
         fill.image.imagedata.identifier = ident
-        fill.image.technique = fill.image.DESCRIPTOR.fields_by_name["technique"].enum_type.values_by_name["ScaleToFill"].number
-        fill.image.fillsize.width, fill.image.fillsize.height = SIZE
+        fill.image.technique = fill.image.DESCRIPTOR.fields_by_name["technique"].enum_type.values_by_name[technique].number
+        fill.image.fillsize.width, fill.image.fillsize.height = size
         fill.image.interpretsUntaggedImageDataAsGeneric = False
         plates[slide.name] = plate
         deck.touched.add(file)
@@ -353,7 +373,8 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
                 continue
             shown.append(ref.identifier)
             shape = deck.objects[ref.identifier][1].super
-            _set_box(shape, *place(kind, _BODY_ROLE.get(kind, role) if role == "body" else role, data, rtl))
+            x, y, w, h = place(kind, _BODY_ROLE.get(kind, role) if role == "body" else role, data, rtl)
+            _set_box(shape, x * fx, y * fy, w * fx, h * fy)
             old = shape.super.style.identifier
             own = deck.twin(old)
             if own is None:
@@ -369,11 +390,12 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
                 deck.repoint(file, slide_id, {before: after})
             figure = kind == "number" and role == "body"  # digits: many Arabic display faces have none
             arabic = rtl and box["font"] != "numeral" and not figure
-            font, size = _type(data, box, arabic, installed)
+            font, points = _type(data, box, arabic, installed)
+            points = round(points * min(fx, fy), 1)
             display = box["font"] in ("display", "quote", "numeral")
-            _set_type(para, font=font, color=box["color"], size=size, caps=box.get("caps", False) and not arabic,
+            _set_type(para, font=font, color=box["color"], size=points, caps=box.get("caps", False) and not arabic,
                       align=_ALIGN["center"] if box.get("align") == "center" else _ALIGN["right" if rtl else "natural"],
-                      line=0.85 if display else 1.0, after=round(size * 0.6) if kind == "bullets" and role == "body" else 0.0)
+                      line=0.85 if display else 1.0, after=round(points * 0.6) if kind == "bullets" and role == "body" else 0.0)
             if kind != "bullets":
                 p = para.para_properties
                 p.first_line_indent = p.left_indent = 0.0  # the theme hangs its quotes
@@ -389,6 +411,8 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
             continue
         background(slide, content["plate"])
         for role, ref in (("title", slide.titlePlaceholder), ("body", slide.bodyPlaceholder)):
+            if ref.identifier not in deck.objects:
+                continue
             storage = deck.objects[deck.objects[ref.identifier][1].super.owned_storage.identifier][1]
             style_file, style = deck.get(storage.table_para_style.entries[0].object)
             _set_type(style, font=_type(data, content[role], rtl, installed)[0], color=content[role]["color"])
