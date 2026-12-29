@@ -48,7 +48,7 @@ def test_slides_move_to_the_layout_that_fits():
     assert specs[5]["loose"][0]["place"] == "title" and specs[5]["boxes"]["body"]["size"] == 250
     assert specs[6]["say"] == "A good service needs no manual" and set(specs[6]["boxes"]) == {"title"}
     assert specs[7]["loose"][0]["place"] == "body"
-    assert specs[3]["data"]["kind"] == "chart" and specs[3]["data"]["w"] == 1600
+    assert specs[3]["data"]["kind"] == "chart" and specs[3]["data"]["w"] == 1530
 
 
 @pytest.mark.parametrize("s,why", [(slide("Team", "Us", other=["ImageArchive"]), "pictures"),
@@ -267,7 +267,94 @@ def test_tables_get_the_kit_and_their_place(monkeypatch, tmp_path):
                               design.get_kit("ledger"), 1)
     assert missed == [2]  # what didn't land is reported, never hidden
     assert "tell table 1 of slide 2" in seen["body"] and "set width to 1600" in seen["body"]
+    assert seen["body"].index("set width to") < seen["body"].index("set position to")
     assert "item 2 of argv" in seen["body"] and seen["args"][0] == "BigCaslon-Medium"
+
+
+# ── what the first run in Keynote showed ──────────────────────────────────────
+
+
+def test_small_type_stays_readable_on_4_3_and_the_largest_still_fits():
+    fx, fy = 1024 / 1920, 768 / 1080
+    assert kl.type_scale(30, fx, fy) == fy and kl.type_scale(200, fx, fy) == pytest.approx(fx)
+    steps = [size * kl.type_scale(size, fx, fy) for size in range(20, 300)]
+    assert steps == sorted(steps)  # a larger size never comes out smaller than a smaller one
+    assert kl.type_scale(30, 1, 1) == 1 and kl.type_scale(30, 1.2, 0.9) == 0.9
+    cover, bullets = plan(slide("Cover", "Report 2026", "Title"), slide("T", "a\nb"), slide("E"), size=(1024, 768))[:2]
+    assert cover["boxes"]["body"]["size"] >= 24 and bullets["boxes"]["title"]["size"] >= 60
+    label = plan(slide("Growth", "2026", "Title", loose=["x" * 88], y=[900]), kit="ledger", size=(1024, 768))[0]["loose"][0]
+    assert label["size"] < 28 * fy  # a long label gets smaller rather than a second line
+
+
+@pytest.mark.parametrize("name", LOOKS)
+def test_a_charts_labels_stay_inside_the_kits_frame(name):
+    want = plan(slide("C"), slide("T", data=["chart"]), kit=name)[1]["data"]
+    x, y, w, h = kl.place("chart", "chart", kl.look(name), False)
+    assert want["x"] - x == 70 and x + w == want["x"] + want["w"] and y + h - (want["y"] + want["h"]) == 50
+
+
+def _first_text(path, role):
+    d = kn._Deck(path)
+    s = d.get(d.get(next(d.of_type("ShowArchive"))[2].slideTree.slides[0])[1].slide)[1]
+    return d, s, d.get(d.get(getattr(s, role))[1].super.owned_storage)[1]
+
+
+def test_moved_slides_take_the_layouts_alignment_and_bullets(tmp_path):
+    path = Path(shutil.copy(FIXTURES / "arabic.key", tmp_path / "deck.key"))
+    kl.dress(path, "diwan", True)
+    spec = [{"n": 1, "type": "bullets"}]
+    assert kr.off_layout(path, spec) == [1]  # as Keynote leaves it: the layout is new, the text's own style isn't
+    assert kr.follow_layouts(path, [{"n": 1, "type": None}]) == 0  # arranged by hand: left alone
+    assert kr.follow_layouts(path, spec) >= 1 and kr.off_layout(path, spec) == []
+    d, s, title = _first_text(path, "titlePlaceholder")
+    layout = d.get(d.get(d.get(s.template_slide)[1].titlePlaceholder)[1].super.owned_storage)[1]
+    used = title.table_para_style.entries[0].object.identifier
+    assert used == layout.table_para_style.entries[0].object.identifier
+    # the slide's own references and the package's index know the style too, or Keynote can't open the deck
+    name, ident = next((n, i) for i, n, o in d.of_type("StorageArchive") if o is title)
+    assert used in [r for info in d._infos(name, ident) for r in info.object_references]
+    part = next(c for c in d._package()[1].components if f"Index/{c.locator or c.preferred_locator}.iwa" == name)
+    assert used in [r.object_identifier for r in part.external_references]
+
+
+@pytest.mark.parametrize("own,changed", [("Bullet", True), ("Numbered", False)])
+def test_the_kits_bullets_replace_bullets_but_not_numbers(tmp_path, own, changed):
+    path = Path(shutil.copy(FIXTURES / "arabic.key", tmp_path / "deck.key"))
+    kl.dress(path, "ledger", False)
+    d, _, title = _first_text(path, "titlePlaceholder")
+    style = next(i for i, _, o in d.of_type("ListStyleArchive") if o.super.name == own)
+    title.table_list_style.entries[0].object.identifier = style
+    Keynote.write(d)
+    kr.follow_layouts(path, [{"n": 1, "type": "bullets"}])
+    assert (_first_text(path, "titlePlaceholder")[2].table_list_style.entries[0].object.identifier != style) == changed
+
+
+def test_an_arabic_table_is_seated_by_its_right_edge(tmp_path, monkeypatch):
+    from test_keynote_native import _add_tables
+
+    path = Path(shutil.copy(FIXTURES / "arabic.key", tmp_path / "deck.key"))
+    deck = kn._Deck(path)
+    style = _add_tables(deck, ["الشمال"])
+    props = deck.objects[style][1].table_properties
+    monkeypatch.setattr(kn, "_Deck", lambda p: deck)
+    monkeypatch.setattr(deck, "save", lambda: None)
+    slide_ = next(kr._planned(deck, [{"n": 1, "type": "table"}]))[2]
+    slide_.owned_drawables.add(identifier=9_000_000)
+    spec = [{"n": 1, "type": "table", "data": {"kind": "table", "x": 122, "y": 234, "w": 300, "h": 400}}]
+    for direction, x in ((0, 122), (1, 122 + 300)):
+        props.writing_direction = direction
+        assert kr.seat_tables(path, spec) == 1 and kr.seat_tables(path, spec) == 0
+        assert deck.objects[9_000_000][1].super.geometry.position.x == x
+        assert kr.read_shape(path)["slides"][0]["data_boxes"] == [(122, 234, 300, None)]
+
+
+def test_a_table_or_chart_off_its_place_is_reported():
+    spec = [{"n": 1, "layout": None, "boxes": {}, "data": {"kind": "table", "x": 122.7, "y": 234.7, "w": 850.1, "h": 400}}]
+    shape = {"slides": [slide("T", data=["table"])]}
+    seen = {"slides": [{}]}
+    for box, moved in (((-271.0, 235.0, 850.0, None), [1]), ((122.0, 235.0, 850.0, None), [])):
+        after = {"slides": [{**shape["slides"][0], "data_boxes": [box]}]}
+        assert kr._check(shape, after, seen, seen, spec, {}) == moved
 
 
 # ── the plain kits ────────────────────────────────────────────────────────────

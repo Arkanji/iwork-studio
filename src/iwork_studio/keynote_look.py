@@ -118,6 +118,16 @@ def _type(data: dict, box: dict, arabic: bool, installed: set[str] | None) -> tu
     return font, round(box["size"] * scale)
 
 
+def type_scale(size: float, fx: float, fy: float) -> float:
+    """How much smaller type gets on a slide that isn't 1920 × 1080. On a narrower shape (4:3)
+    the largest type follows the width, so its words still fit; small type follows the height,
+    so it stays readable; what lies between, moves between."""
+    if fy <= fx:
+        return fy
+    small = min(1.0, max(0.0, (160 - size) / 80))
+    return fx ** (1 - small) * fy ** small
+
+
 def fill_specs(slides: list[dict], kinds: list[str], data: dict, rtl: bool, installed: set[str] | None = None) -> list[dict]:
     """Per slide: its layout, the title and body text, and the small text boxes around them."""
     specs = []
@@ -391,7 +401,7 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None, *, size
             figure = kind == "number" and role == "body"  # digits: many Arabic display faces have none
             arabic = rtl and box["font"] != "numeral" and not figure
             font, points = _type(data, box, arabic, installed)
-            points = round(points * min(fx, fy), 1)
+            points = round(points * type_scale(points, fx, fy), 1)
             display = box["font"] in ("display", "quote", "numeral")
             _set_type(para, font=font, color=box["color"], size=points, caps=box.get("caps", False) and not arabic,
                       align=_ALIGN["center"] if box.get("align") == "center" else _ALIGN["right" if rtl else "natural"],

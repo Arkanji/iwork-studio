@@ -35,6 +35,8 @@ _COVER_CHARS = 160    # a first slide with more text than this isn't a cover
 _LOOSE_PLACES = ("title", "body", "note", "marker", "kicker")
 # In Apple's own layouts these carry their words in the body box; the kits set them as the title.
 _SPOKEN = {"Statement": "statement", "Quote": "quote"}
+_LABELS = (70, 50)    # room for a chart's axis labels, left and below (keynote_deck leaves the same)
+_BULLETED = (1, 2)    # list styles marked with a picture or a character: the kit's own mark takes over
 _TITLE_LAYOUTS = ("Title", "Title - Center", "Title & Subtitle")
 
 
@@ -47,9 +49,9 @@ def _norm(text) -> str:
 
 
 def read_shape(path) -> dict:
-    """{"size", "slides": [{layout, template, title, body, loose, loose_y, data, other, notes, boxes}]}
+    """{"size", "slides": [{layout, template, title, body, loose, loose_y, data, data_boxes, other, notes, boxes}]}
     in presentation order. `loose` = text boxes besides title and body, `other` = everything
-    that is neither text nor a chart or table, by type."""
+    that is neither text nor a chart or table, by type. A table's height isn't in the file: None."""
     from iwork_studio import keynote_native as kn
 
     deck = kn._Deck(path)
@@ -69,7 +71,7 @@ def read_shape(path) -> dict:
         note = deck.get(slide.note)[1] if slide.HasField("note") else None
         words = deck.get(note.containedStorage)[1] if note is not None else None
         out = {"layout": layout.name if layout is not None else None, "template": slide.template_slide.identifier,
-               "title": "", "body": "", "loose": [], "loose_y": [], "data": [], "other": Counter(), "boxes": {},
+               "title": "", "body": "", "loose": [], "loose_y": [], "data": [], "data_boxes": [], "other": Counter(), "boxes": {},
                "notes": _norm("".join(words.text)) if words is not None else ""}
         roles = {slide.titlePlaceholder.identifier: "title", slide.bodyPlaceholder.identifier: "body"}
         for item in slide.owned_drawables:
@@ -83,6 +85,13 @@ def read_shape(path) -> dict:
                 out["boxes"][role] = (g.position.x, g.position.y, g.size.width, g.size.height)
             elif kind in _DATA:
                 out["data"].append(_DATA[kind])
+                g = obj.super.geometry
+                x, w, h = g.position.x, g.size.width, g.size.height
+                if kind == "TableInfoArchive":
+                    model = deck.get(obj.tableModel)[1]
+                    w, h = kn._table_width(deck, model), None
+                    x -= w if _leftwards(deck, model) else 0
+                out["data_boxes"].append((x, g.position.y, w, h))
             elif kind == "ShapeInfoArchive" and obj.is_text_box:
                 if text_of(obj):
                     out["loose"].append(text_of(obj))
@@ -91,6 +100,20 @@ def read_shape(path) -> dict:
                 out["other"][kind] += 1
         slides.append(out)
     return {"size": (show.size.width, show.size.height), "slides": slides}
+
+
+def _leftwards(deck, model) -> bool:
+    """Is this table read from the right? Keynote then keeps its right edge as its x."""
+    style = deck.get(model.table_style)[1]
+    for _ in range(20):
+        if style is None:
+            return False
+        props = style.table_properties
+        if props.HasField("writing_direction"):
+            return props.writing_direction == props.DESCRIPTOR.fields_by_name["writing_direction"].enum_type.values_by_name[
+                "kWritingDirectionRightToLeft"].number
+        style = deck.get(style.super.parent)[1]
+    return False
 
 
 def _signature(shape: dict) -> list:
@@ -185,7 +208,7 @@ def plan_slides(shape: dict, data: dict, installed: set[str] | None = None, size
         def look_of(role: str, text: str) -> dict:
             box = boxes.get(role) or boxes["body"]
             font, size = kl._type(data, box, kl._is_arabic(text), installed)
-            return {"font": font, "size": round(size * min(fx, fy), 1), "color": box["color"]}
+            return {"font": font, "size": round(size * kl.type_scale(size, fx, fy), 1), "color": box["color"]}
 
         def frame(role: str) -> dict:
             x, y, w, h = kl.place(kind, role, data, rtl)
@@ -206,10 +229,16 @@ def plan_slides(shape: dict, data: dict, installed: set[str] | None = None, size
                 align = boxes[place].get("align", "start")
                 if rtl and align == "end":
                     align = "left"
-                spec["loose"].append({"text": text, "place": place, **look_of(place, text), **frame(place),
+                w = {**look_of(place, text), **frame(place)}
+                if boxes[place]["box"][3] <= 60:  # one line high: smaller type rather than a second line
+                    w["size"] = round(max(w["size"] * min(fx, fy) / fy, min(w["size"], w["w"] / (0.55 * len(text)))), 1)
+                spec["loose"].append({"text": text, "place": place, **w,
                                       "align": align, "rtl": kl._is_arabic(text)})
             if s["data"]:
-                spec["data"] = {"kind": kind, **frame(kind)}
+                x, y, w, h = kl.place(kind, kind, data, rtl)
+                if kind == "chart":  # its axis labels are drawn outside its box, to the left and below
+                    x, y, w, h = x + _LABELS[0], y + 20, w - _LABELS[0], h - 20 - _LABELS[1]
+                spec["data"] = {"kind": kind, "x": round(x * fx, 1), "y": round(y * fy, 1), "w": round(w * fx, 1), "h": round(h * fy, 1)}
         else:
             if s["layout"] in dressed:  # its layout is about to become a designed one: move to the quiet one that fits
                 spec["layout"] = ("Title & Bullets" if s["title"] and s["body"] else "Title Only" if s["title"]
@@ -302,8 +331,8 @@ def _style_tables(path: Path, specs: list[dict], tables: list, kit: dict, factor
             if place:  # first: a table with merged cells still gets its place
                 row = min(100 * factor, place["h"] / t["rows"])
                 lines += [f"          set height of every row to {round(row, 1)}",
+                          f"          set width to {place['w']}",  # before its place: an Arabic table grows to the left
                           f"          set position to {{{place['x']}, {place['y']}}}",
-                          f"          set width to {place['w']}",
                           f"          set font size of cell range to {round(min(38 * factor, row * 0.42), 1)}"]
             lines += ktab._style_lines(styles, t["rows"], kit, args, first=2)
             lines += ["        end tell", "        end try"]
@@ -317,6 +346,114 @@ def _style_tables(path: Path, specs: list[dict], tables: list, kit: dict, factor
                    kt._close(kt._color_hex(cells[r][c].get("color")), w["color"].lower()) for (r, c), w in styles.items()):
             missed.append(n)
     return sorted(set(missed))
+
+
+# ── the file steps between them ───────────────────────────────────────────────
+
+
+def _planned(deck, specs: list[dict]):
+    """(spec, slide part's name, slide) of every slide that moved into the kit's layout for it."""
+    show = next(o for _, _, o in deck.of_type("ShowArchive"))
+    for spec, ref in zip(specs, show.slideTree.slides):
+        if spec["type"]:
+            yield spec, *deck.get(deck.get(ref)[1].slide)
+
+
+def _storages(deck, specs: list[dict]):
+    """(slide number, part's name, id and text of a filled title or body box, the layout's own text)."""
+    for spec, _, slide in _planned(deck, specs):
+        layout = deck.get(slide.template_slide)[1]
+        for role in ("titlePlaceholder", "bodyPlaceholder"):
+            ours, theirs = (deck.get(getattr(s, role))[1] for s in (slide, layout))
+            if ours is None or theirs is None:
+                continue
+            ident = ours.super.owned_storage.identifier
+            (name, text), model = deck.objects[ident], deck.get(theirs.super.owned_storage)[1]
+            if model is not None and _norm("".join(text.text)):
+                yield spec["n"], name, ident, text, model
+
+
+def follow_layouts(path, specs: list[dict]) -> int:
+    """Give the title and body on each moved slide the paragraph and list style of its new layout:
+    alignment, line spacing and bullets. Keynote keeps the old ones when a layout changes.
+    Numbered lists stay numbered. Slides that hold a chart are left alone (their part of the file
+    isn't rewritten). Returns the number of boxes changed."""
+    from iwork_studio import keynote_native as kn
+
+    deck = kn._Deck(path)
+    done = 0
+    for _, name, ident, text, model in _storages(deck, specs):
+        if deck.has_charts(name):
+            continue
+        swap = {}
+        para = model.table_para_style.entries[0].object.identifier
+        for e in text.table_para_style.entries:
+            if e.HasField("object") and e.object.identifier != para:
+                swap[e.object.identifier] = e.object.identifier = para
+        marks = model.table_list_style.entries[0].object.identifier
+        for e in text.table_list_style.entries:
+            if e.HasField("object") and e.object.identifier != marks and _bulleted(deck, e.object):
+                swap[e.object.identifier] = e.object.identifier = marks
+        if swap:
+            deck.repoint(name, ident, swap)
+            for new in {*swap.values()}:
+                deck.use_style(name, new)
+            done += 1
+    deck.save()
+    return done
+
+
+def _bulleted(deck, ref) -> bool:
+    style = deck.get(ref)[1]
+    return style is not None and bool(style.label_types) and style.label_types[0] in _BULLETED
+
+
+def _aligned(deck, storage) -> int | None:
+    entry = next((e for e in storage.table_para_style.entries if e.HasField("object")), None)
+    style = deck.get(entry.object)[1] if entry is not None else None
+    for _ in range(20):
+        if style is None or style.para_properties.HasField("alignment"):
+            break
+        style = deck.get(style.super.parent)[1]
+    return style.para_properties.alignment if style is not None else None
+
+
+def off_layout(path, specs: list[dict]) -> list[int]:
+    """Slides whose title or body isn't aligned or bulleted the way their layout is."""
+    from iwork_studio import keynote_native as kn
+
+    deck, out = kn._Deck(path), set()
+    for n, name, _, text, model in _storages(deck, specs):
+        if deck.has_charts(name):
+            continue
+        marked = any(e.HasField("object") and _bulleted(deck, e.object) for e in text.table_list_style.entries)
+        if _aligned(deck, text) != _aligned(deck, model) or (marked and not _bulleted(deck, model.table_list_style.entries[0].object)):
+            out.add(n)
+    return sorted(out)
+
+
+def seat_tables(path, specs: list[dict]) -> int:
+    """Put a planned table exactly in its place when the app left it elsewhere. Returns how many moved."""
+    from iwork_studio import keynote_native as kn
+
+    deck = kn._Deck(path)
+    done = 0
+    for spec, _, slide in _planned(deck, specs):
+        if not spec["data"] or spec["data"]["kind"] != "table":
+            continue
+        for ref in slide.owned_drawables:
+            name, info = deck.get(ref)
+            if type(info).__name__ != "TableInfoArchive" or deck.has_charts(name):
+                continue
+            model = deck.get(info.tableModel)[1]
+            x = spec["data"]["x"] + (kn._table_width(deck, model) if _leftwards(deck, model) else 0)
+            at = info.super.geometry.position
+            if abs(at.x - x) > 2 or abs(at.y - spec["data"]["y"]) > 2:
+                at.x, at.y = x, spec["data"]["y"]
+                deck.touched.add(name)
+                done += 1
+    deck.save()
+    return done
 
 
 # ── the whole restyle ─────────────────────────────────────────────────────────
@@ -352,6 +489,11 @@ def _check(before: dict, after: dict, was: dict, now: dict, specs: list[dict], d
                 raise fail(f"{where} {role}: colour reads {got.get('color')!r}, wanted {w['color']}")
             at = shape["boxes"].get(role)
             if "x" in w and at and (abs(at[0] - w["x"]) > 4 or abs(at[1] - w["y"]) > 4):
+                moved.append(spec["n"])
+        want = spec["data"]
+        for x0, y0, w0, h0 in shape["data_boxes"] if want else ():  # a chart or table off its place runs over the artwork
+            if any(abs(p - q) > 4 for p, q in ((x0, want["x"]), (y0, want["y"]), (w0, want["w"]))) or (
+                    want["kind"] == "chart" and abs(h0 - want["h"]) > 4):
                 moved.append(spec["n"])
     return sorted(set(moved))
 
@@ -407,13 +549,17 @@ def restyle(path, kit: dict, *, backup_dir=None, max_backups: int = 10) -> dict:
             kt._applescript_op(scratch, _LAYOUTS_AS, to)
         elif moves:
             kt._applescript_op(scratch, _LAYOUTS_AS, via + to)
+        follow_layouts(scratch, specs)
         ks._jxa(_in_deck(_STYLE_JS), {"path": str(scratch), "specs": specs})
-        factor = min(before["size"][0] / kl.SIZE[0], before["size"][1] / kl.SIZE[1])
+        fx, fy = before["size"][0] / kl.SIZE[0], before["size"][1] / kl.SIZE[1]
+        factor = kl.type_scale(38, fx, fy)
         plain_tables = _style_tables(scratch, specs, [s.get("tables") for s in was["slides"]], kit, factor)
+        seat_tables(scratch, specs)
         keynote_native.prepare(scratch, kit)
 
         now = kt.read_style(scratch)
         moved = _check(before, read_shape(scratch), was, now, specs, kl.layout_ids(scratch))
+        moved = sorted({*moved, *off_layout(scratch, specs)})
         keynote_io.read_key(scratch)  # parser re-parse gate
         if keynote_io._sha256_file(target) != digest:
             raise ks.SlideOpVerificationError(f"{target.name} was changed by something else meanwhile; nothing was written")
