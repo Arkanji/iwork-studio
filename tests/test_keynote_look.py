@@ -95,6 +95,7 @@ def test_specs_carry_small_text_and_mirror_it():
     kicker = next(e for e in cover["extras"] if e["role"] == "kicker")
     x, _, w, _ = data["slides"]["cover"]["kicker"]["box"]
     assert kicker["x"] == 1920 - x - w and kicker["align"] == "end" and kicker["font"] == "GeezaPro"
+    assert kicker["rtl"] is True
     assert [e["role"] for e in bullets["extras"]] == ["kicker", "marker"]
     assert bullets["fonts"]["title"]["font"] == "Didot" and "title" not in cover["fonts"]  # English slide in an Arabic deck
     assert bullets["body"] == "Cut\nPrice"
@@ -107,7 +108,9 @@ def test_number_slide_puts_the_figure_in_the_body_box():
     assert [(e["role"], e["text"]) for e in sp["extras"]] == [("note", "بيانات توضيحية")]
     with pytest.raises(kl.LookError, match="needs number"):
         kl.fill_specs([{"title": "x"}], ["number"], data, True)
-    assert sp["left_out"] == []
+    assert sp["left_out"] == [] and sp["fonts"] == {}
+    words = kl.fill_specs([{"title": "من الطلبات", "number": "3 أيام"}], ["number"], data, True)[0]
+    assert words["fonts"]["body"]["font"] == "KufiStandardGK"  # words in the figure need the Arabic face
     assert kl.fill_specs([{"title": "x", "number": 4, "marker": "m"}], ["number"], data, True)[0]["left_out"] == ["marker"]
 
 
@@ -156,7 +159,8 @@ def test_dress_restyles_every_layout(deck, name, rtl):
             assert max(p.y for p in corners) == pytest.approx(g.size.height, abs=.01)
             storage = d.get(shape.owned_storage)[1]
             style = d.get(storage.table_para_style.entries[0].object)[1]
-            assert style.char_properties.font_name == kl._type(data, box, rtl and box["font"] != "numeral", None)[0]
+            assert style.char_properties.font_name == kl._type(data, box, rtl and box["font"] != "numeral" and box_role != "number", None)[0]
+            assert kind == "bullets" or (style.para_properties.first_line_indent, style.para_properties.left_indent) == (0, 0)
             assert d.get(shape.super.style)[1].shape_properties.shrink_to_fit
         assert len(shown) <= 2
 
@@ -202,6 +206,8 @@ def test_dress_clears_the_table_grid(deck):
     d = kn._Deck(deck)
     assert all(not s.table_properties.v_strokes_visible for _, _, s in d.of_type("TableStyleArchive"))
     assert all(s.cell_properties.padding.left == 20 for _, _, s in d.of_type("CellStyleArchive"))
+    cells = [s for _, _, s in d.of_type("ParagraphStyleArchive") if s.super.name.startswith("Table Style")]
+    assert cells and all(s.para_properties.alignment == kl._ALIGN["natural"] for s in cells)
 
 
 def test_right_to_left_text_and_chart_colours_after_dressing(deck):

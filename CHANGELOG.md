@@ -33,7 +33,7 @@ Design kits:
 - **Table text stays text.** "2026" or "+18%" given as text no longer fails because Keynote turned it into a number.
 - **Readable tables in dark kits.** Every row now has a dark fill and light text; before, unbanded rows in `midnight` were near-black on black.
 - **Theme sample words are cleared.** Words some themes print on new slides ("Date", "TEXT") no longer stay in a built deck.
-- **Fewer false alarms.** `keynote_review_deck` no longer reads a table's cells as title overflow.
+- **Fewer false alarms.** `keynote_review_deck` no longer reads a table's cells as title overflow, including under a title drawn in capitals.
 
 ## 2.6.3
 

@@ -138,8 +138,9 @@ def fill_specs(slides: list[dict], kinds: list[str], data: dict, rtl: bool, inst
         fonts = {}
         for role, text in texts.items():  # the layouts are set in the deck's language: fix the odd one out
             box = boxes.get(_BODY_ROLE.get(kind, role) if role == "body" else role)
-            if text and box and box["font"] != "numeral" and re.search(r"[^\W\d_]", text) and _is_arabic(text) != rtl:
-                font, size = _type(data, box, not rtl, installed)
+            set_in = rtl and box is not boxes.get("number")  # figures are set in the Latin face
+            if text and box and box["font"] != "numeral" and re.search(r"[^\W\d_]", text) and _is_arabic(text) != set_in:
+                font, size = _type(data, box, not set_in, installed)
                 fonts[role] = {"font": font, "size": size}
         extras = []
         for role in _EXTRAS:
@@ -153,7 +154,7 @@ def fill_specs(slides: list[dict], kinds: list[str], data: dict, rtl: bool, inst
             if rtl and align != "center":
                 align = "end" if align == "start" else "start"
             extras.append({"role": role, "text": text.upper() if box.get("caps") else text, "font": font, "size": size,
-                           "color": box["color"], "x": x, "y": y, "w": w, "h": h, "align": align,
+                           "color": box["color"], "x": x, "y": y, "w": w, "h": h, "align": align, "rtl": _is_arabic(text),
                            "wrap": role == "note" and len(text) * size * 0.55 > w})
         left_out = [r for r in _EXTRAS if s.get(r) not in (None, "") and r not in boxes]
         specs.append({"n": i, "layout": _NEW_NAMES.get(LAYOUTS[kind], LAYOUTS[kind]), "title": texts["title"],
@@ -201,8 +202,10 @@ EXTRAS_JS = """    for (const sp of params.specs) {
         };
         find(mark).objectText = e.text;
         if (e.wrap || near().width() > e.w) near().width = e.w;
-        const it = near(), free = e.w - it.width();
-        it.position = {x: e.x + (e.align === "start" ? 0 : e.align === "center" ? free / 2 : free), y: e.y};
+        const it = near(), own = it.width(), free = e.w - own;
+        // A box as wide as its text hangs from its right edge once its text runs right to left (keynote_native).
+        const hang = e.rtl && free > 0.5 ? own : 0;
+        it.position = {x: e.x + (e.align === "start" ? 0 : e.align === "center" ? free / 2 : free) + hang, y: e.y};
       });
     }
 """
@@ -364,12 +367,16 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
             before, after, para = _own_paragraph_style(deck, file, shape, slide if role == "body" else None)
             if role == "body":
                 deck.repoint(file, slide_id, {before: after})
-            arabic = rtl and box["font"] != "numeral"
+            figure = kind == "number" and role == "body"  # digits: many Arabic display faces have none
+            arabic = rtl and box["font"] != "numeral" and not figure
             font, size = _type(data, box, arabic, installed)
             display = box["font"] in ("display", "quote", "numeral")
             _set_type(para, font=font, color=box["color"], size=size, caps=box.get("caps", False) and not arabic,
                       align=_ALIGN["center"] if box.get("align") == "center" else _ALIGN["right" if rtl else "natural"],
                       line=0.85 if display else 1.0, after=round(size * 0.6) if kind == "bullets" and role == "body" else 0.0)
+            if kind != "bullets":
+                p = para.para_properties
+                p.first_line_indent = p.left_indent = 0.0  # the theme hangs its quotes
             if role == "body":
                 _bullets(deck, file, slide_id, slide, shape, para, data["bullet"] if kind == "bullets" else None)
         _only(deck, file, slide_id, slide, shown)
@@ -395,6 +402,10 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
             pad.left = pad.right = 20
             pad.top = pad.bottom = 6
         deck.touched.add(file)
+    for _, file, style in deck.of_type("ParagraphStyleArchive"):  # the theme centres every cell
+        if style.super.name.startswith("Table Style"):
+            style.para_properties.alignment = _ALIGN["natural"]
+            deck.touched.add(file)
     for _, file, node in deck.of_type("SlideNodeArchive"):
         node.thumbnailsAreDirty = True
         deck.touched.add(file)

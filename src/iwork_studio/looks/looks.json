@@ -109,7 +109,7 @@
    "number": {
     "plate": "ledger-number.png",
     "kicker": {"box": [660, 250, 600, 44], "font": "mono", "size": 28, "color": "#0C2A23", "align": "center", "caps": true},
-    "number": {"box": [500, 330, 920, 310], "font": "numeral", "size": 330, "color": "#0C2A23", "align": "center", "anchor": "middle"},
+    "number": {"box": [500, 330, 920, 310], "font": "numeral", "size": 250, "color": "#0C2A23", "align": "center", "anchor": "middle"},
     "title": {"box": [570, 665, 780, 120], "font": "text", "size": 38, "color": "#0C2A23", "align": "center"}
    },
    "bullets": {
@@ -157,7 +157,7 @@
     "plate": "console-cover.png",
     "kicker": {"box": [96, 96, 900, 40], "font": "mono", "size": 30, "color": "#FFA31A"},
     "marker": {"box": [1400, 96, 424, 40], "font": "mono", "size": 30, "color": "#D9D3C3", "align": "end"},
-    "title": {"box": [96, 160, 1250, 470], "font": "display", "size": 180, "color": "#D9D3C3"},
+    "title": {"box": [96, 200, 1250, 430], "font": "display", "size": 150, "color": "#D9D3C3"},
     "body": {"box": [96, 650, 900, 60], "font": "mono", "size": 32, "color": "#FFA31A"}
    },
    "section": {
@@ -175,8 +175,8 @@
    "number": {
     "plate": "console-number.png",
     "kicker": {"box": [96, 84, 900, 40], "font": "mono", "size": 30, "color": "#D9D3C3"},
-    "number": {"box": [96, 100, 1740, 540], "font": "display", "size": 500, "color": "#FFA31A"},
-    "title": {"box": [96, 650, 1500, 150], "font": "mono", "size": 44, "color": "#D9D3C3"}
+    "number": {"box": [96, 190, 1740, 520], "font": "display", "size": 480, "color": "#FFA31A"},
+    "title": {"box": [96, 712, 1500, 115], "font": "mono", "size": 44, "color": "#D9D3C3"}
    },
    "bullets": {
     "plate": "console-content.png",
@@ -354,25 +354,25 @@
     "kicker": {"box": [640, 104, 1180, 50], "font": "text", "size": 36, "color": "#EFE7D6"},
     "title": {"box": [640, 190, 1180, 620], "font": "display", "size": 200, "color": "#EFE7D6", "anchor": "middle"},
     "body": {"box": [640, 850, 1180, 66], "font": "text", "size": 46, "color": "#EFE7D6"},
-    "marker": {"box": [640, 948, 1180, 44], "font": "text", "size": 28, "color": "#EFE7D6"}
+    "marker": {"box": [640, 940, 1180, 52], "font": "text", "size": 36, "color": "#EFE7D6"}
    },
    "section": {
     "plate": "majlis-section.jpg",
     "number": {"box": [1324, 60, 500, 250], "font": "display", "size": 210, "color": "#F2A20C"},
     "title": {"box": [96, 310, 1728, 400], "font": "display", "size": 180, "color": "#EFE7D6"},
-    "kicker": {"box": [96, 940, 1728, 44], "font": "text", "size": 28, "color": "#F2A20C"}
+    "kicker": {"box": [96, 936, 1728, 52], "font": "text", "size": 36, "color": "#F2A20C"}
    },
    "statement": {
     "plate": "majlis-statement.jpg",
-    "kicker": {"box": [320, 120, 1500, 44], "font": "text", "size": 30, "color": "#17120F"},
+    "kicker": {"box": [320, 116, 1500, 52], "font": "text", "size": 36, "color": "#17120F"},
     "title": {"box": [320, 190, 1500, 620], "font": "display", "size": 180, "color": "#17120F", "anchor": "middle"},
-    "body": {"box": [320, 900, 1500, 50], "font": "text", "size": 30, "color": "#17120F"}
+    "body": {"box": [320, 896, 1500, 56], "font": "text", "size": 38, "color": "#17120F"}
    },
    "number": {
     "plate": "majlis-number.jpg",
-    "number": {"box": [620, 50, 1204, 530], "font": "numeral", "size": 460, "color": "#A3201A"},
-    "title": {"box": [620, 590, 1204, 170], "font": "display", "size": 88, "color": "#17120F"},
-    "note": {"box": [96, 590, 480, 170], "font": "text", "size": 36, "color": "#5A4A3C"}
+    "number": {"box": [620, 125, 1204, 490], "font": "numeral", "size": 420, "color": "#A3201A"},
+    "title": {"box": [620, 620, 1204, 160], "font": "display", "size": 88, "color": "#17120F"},
+    "note": {"box": [96, 620, 480, 160], "font": "text", "size": 40, "color": "#5A4A3C"}
    },
    "bullets": {
     "plate": "majlis-content.jpg",
@@ -395,7 +395,7 @@
    "quote": {
     "plate": "majlis-quote.jpg",
     "title": {"box": [200, 240, 1620, 560], "font": "display", "size": 140, "color": "#EFE7D6", "anchor": "middle"},
-    "body": {"box": [200, 870, 1620, 50], "font": "text", "size": 32, "color": "#EFE7D6"}
+    "body": {"box": [200, 866, 1620, 56], "font": "text", "size": 40, "color": "#EFE7D6"}
    },
    "closing": {
     "plate": "majlis-closing.jpg",

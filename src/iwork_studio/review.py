@@ -40,7 +40,7 @@ class ReviewError(RuntimeError):
 
 
 def _chars(text: str) -> Counter:
-    t = unicodedata.normalize("NFKC", text or "")
+    t = unicodedata.normalize("NFKC", text or "").casefold()  # a style may draw the text in capitals
     return Counter(ch for ch in t if not ch.isspace())
 
 

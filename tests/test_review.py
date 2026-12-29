@@ -57,6 +57,13 @@ def test_text_shrunk_to_fit():
     assert review.analyse(st, [_page(_line(body, 110, 310, 800, 350, 38.0))]) == []
 
 
+def test_text_drawn_in_capitals_is_its_own_box():
+    title = "Waiting time fell"
+    st = _style({"items": [_box(title, 100, 80, 900, 200)], "charts": 1})
+    pg = _page(_line("WAITING TIME FELL", 110, 100, 800, 190, 90), _line("lift", 110, 700, 200, 730, 24))
+    assert review.analyse(st, [pg]) == []
+
+
 def test_off_slide_edge():
     st = _style({"items": [_box("Runs off the edge", 1800, 1000, 400, 60)]})
     pg = _page(_line("Runs off the edge", 1800, 998, 2115, 1038))
