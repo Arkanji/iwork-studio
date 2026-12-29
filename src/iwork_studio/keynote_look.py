@@ -39,6 +39,8 @@ _NEW_NAMES = {"Agenda": "Closing"}
 _BODY_ROLE = {"number": "number"}   # what the body box holds, where it isn't the body
 _EXTRAS = ("kicker", "number", "note", "marker")
 _CARRIED = ("kicker", "marker")     # set once on the first slide, repeated where the look shows them
+_GRID = ("v_strokes_visible", "h_strokes_visible", "table_border_visible", "table_header_border_visible",
+         "hr_separator_visible", "hc_separator_visible", "table_hr_divider_visible", "table_hc_divider_visible")
 _DIR = Path(__file__).parent / "looks"
 _ALIGN = {"right": 1, "center": 2, "natural": 4}
 _ANCHOR = {"top": "kFrameAlignTop", "middle": "kFrameAlignMiddle", "bottom": "kFrameAlignBottom"}
@@ -296,7 +298,8 @@ def _own_paragraph_style(deck, slide_name: str, shape, slide=None) -> tuple[int,
 
 
 def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict:
-    """Restyle the layouts of a new deck. Nothing but the layouts and their styles changes."""
+    """Restyle the layouts of a new deck. Nothing but the layouts, their styles and
+    the look of tables added later changes."""
     from iwork_studio import keynote_native as kn
 
     data = look(name)
@@ -383,6 +386,15 @@ def dress(path, name: str, rtl: bool, installed: set[str] | None = None) -> dict
             style_file, style = deck.get(storage.table_para_style.entries[0].object)
             _set_type(style, font=_type(data, content[role], rtl, installed)[0], color=content[role]["color"])
             deck.touched.add(style_file)
+    for _, file, style in deck.of_type("TableStyleArchive", "CellStyleArchive"):  # tables: bands, no grid
+        if type(style).__name__ == "TableStyleArchive":
+            for line in _GRID:
+                setattr(style.table_properties, line, False)
+        else:
+            pad = style.cell_properties.padding
+            pad.left = pad.right = 20
+            pad.top = pad.bottom = 6
+        deck.touched.add(file)
     for _, file, node in deck.of_type("SlideNodeArchive"):
         node.thumbnailsAreDirty = True
         deck.touched.add(file)

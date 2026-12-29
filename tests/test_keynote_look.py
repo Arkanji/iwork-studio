@@ -197,6 +197,13 @@ def test_every_reference_leads_somewhere(deck):
     assert missing(deck) == before
 
 
+def test_dress_clears_the_table_grid(deck):
+    kl.dress(deck, "ledger", False)
+    d = kn._Deck(deck)
+    assert all(not s.table_properties.v_strokes_visible for _, _, s in d.of_type("TableStyleArchive"))
+    assert all(s.cell_properties.padding.left == 20 for _, _, s in d.of_type("CellStyleArchive"))
+
+
 def test_right_to_left_text_and_chart_colours_after_dressing(deck):
     kl.dress(deck, "majlis", True)
     out = kn.prepare(deck, design.get_kit("majlis"))

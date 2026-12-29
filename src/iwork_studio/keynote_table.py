@@ -257,6 +257,8 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
             lines.append(f"          set text color of {ref} to {rgb(st['color'])}")
             if st["right"]:
                 lines.append(f"          set alignment of {ref} to right")
+            elif k.get("look"):  # the first column would be centred
+                lines.append(f"          set alignment of {ref} to left")
     if font_size is not None:
         lines.append(f"          set font size of cell range to {_as_literal(font_size)}")
     if row_height is not None:
