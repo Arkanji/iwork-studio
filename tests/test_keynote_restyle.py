@@ -291,6 +291,9 @@ def test_a_charts_labels_stay_inside_the_kits_frame(name):
     want = plan(slide("C"), slide("T", data=["chart"]), kit=name)[1]["data"]
     x, y, w, h = kl.place("chart", "chart", kl.look(name), False)
     assert want["x"] - x == 70 and x + w == want["x"] + want["w"] and y + h - (want["y"] + want["h"]) == 50
+    small = plan(slide("C"), slide("T", data=["chart"]), kit=name, size=(1024, 768))[1]["data"]
+    assert small["x"] - x * 1024 / 1920 == pytest.approx(70, abs=.2)  # the labels are as wide on a smaller slide
+    assert (y + h) * 768 / 1080 - small["y"] - small["h"] == pytest.approx(50, abs=.3)
 
 
 def _first_text(path, role):

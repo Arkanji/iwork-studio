@@ -235,10 +235,12 @@ def plan_slides(shape: dict, data: dict, installed: set[str] | None = None, size
                 spec["loose"].append({"text": text, "place": place, **w,
                                       "align": align, "rtl": kl._is_arabic(text)})
             if s["data"]:
-                x, y, w, h = kl.place(kind, kind, data, rtl)
-                if kind == "chart":  # its axis labels are drawn outside its box, to the left and below
-                    x, y, w, h = x + _LABELS[0], y + 20, w - _LABELS[0], h - 20 - _LABELS[1]
-                spec["data"] = {"kind": kind, "x": round(x * fx, 1), "y": round(y * fy, 1), "w": round(w * fx, 1), "h": round(h * fy, 1)}
+                box = frame(kind)
+                if kind == "chart":  # its axis labels are drawn outside its box, and don't get smaller with the slide
+                    left, below, above = _LABELS[0] * max(1, fx), _LABELS[1] * max(1, fy), 20 * fy
+                    box = {"x": round(box["x"] + left, 1), "y": round(box["y"] + above, 1),
+                           "w": round(box["w"] - left, 1), "h": round(box["h"] - above - below, 1)}
+                spec["data"] = {"kind": kind, **box}
         else:
             if s["layout"] in dressed:  # its layout is about to become a designed one: move to the quiet one that fits
                 spec["layout"] = ("Title & Bullets" if s["title"] and s["body"] else "Title Only" if s["title"]
