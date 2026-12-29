@@ -33,7 +33,7 @@ iWork and the Creator Studio apps. Arabic/RTL content is supported throughout.
 | Render-verify (export PDF via Numbers → text-layer check) | Supported — needs Numbers + GUI session |
 | Format-verify (PDF font/size/colour/page size) | Supported — needs the app + GUI session |
 | Files containing charts | REFUSED for the parser writes above (a rewrite can break chart links); formulas and sort via the app ARE allowed, with the chart count checked before and after |
-| Create or edit Numbers charts | Not possible — Numbers doesn't script charts |
+| Create or edit Numbers charts | Not offered — scripting can place a chart, but we found no way to give it a table's data |
 
 Equality bar is semantic (file reopens, full model identical); strict zip
 byte-equality is impossible with IWA protobuf re-encoding.

@@ -84,8 +84,8 @@ class TestGate:
     def test_verified_ops_match_live_probe(self):
         # Keynote Creator Studio 15.3.1 probe, 2026-10-02: 7/7 PASS.
         # Change only together with a new live probe run.
-        # "reorder" (2026-12) has not had its live run yet.
-        assert ks.VERIFIED_OPS == frozenset(ks.SLIDE_OPS) - {"reorder"}
+        # "reorder": live run 2026-12-29, PASS.
+        assert ks.VERIFIED_OPS == frozenset(ks.SLIDE_OPS)
 
     def test_non_key_refused(self, tmp_path, unverified_ok):
         f = tmp_path / "x.numbers"

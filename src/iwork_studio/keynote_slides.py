@@ -69,8 +69,8 @@ APP_TIMEOUT = 180
 # Ops observed passing on a live Mac (scripts/probe_keynote_slides.py).
 # Keynote Creator Studio 15.3.1, live probe 2026-10-02: 7/7 PASS
 # (notes, skip, duplicate, add at end, add at front, move, delete).
-# "reorder" (several native moves in one open/save) has not had its live run yet.
-VERIFIED_OPS: frozenset[str] = frozenset(SLIDE_OPS) - {"reorder"}
+# Live run 2026-12-29: reorder, and add with layout, title, body and notes, PASS.
+VERIFIED_OPS: frozenset[str] = frozenset(SLIDE_OPS)
 
 
 class SlideOpsDisabledError(RuntimeError):

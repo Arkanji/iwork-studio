@@ -58,7 +58,7 @@ iWork Studio reads and edits Apple Numbers (.numbers), Keynote (.key) and Pages
   (ChartRefusalError) — their rewrite could break chart links. Tools that drive
   the app (Keynote slide/theme/image/transition ops, Numbers formulas and sort)
   work on them and check every chart is kept. keynote_add_chart adds a chart;
-  Numbers and Pages charts aren't created (not reliably scriptable). Never
+  Numbers and Pages charts aren't created (no known way to script their data). Never
   work around a refusal; tell the user.
 - Work in batches: numbers_edit_cells and numbers_set_formula take many cells in
   one call, keynote_add_slide takes the whole slide, keynote_move_slide takes the
@@ -66,7 +66,7 @@ iWork Studio reads and edits Apple Numbers (.numbers), Keynote (.key) and Pages
   much faster than many small ones.
 - iwork_read returns at most 200 KB. If truncated is true, continue with
   range = next_range, or ask only for the range you need.
-- An "error" in a formula result (#DIV/0!, #REF!) is a problem to fix or report,
+- An "error" in a formula result (division by zero, broken reference) is a problem to fix or report,
   not a finished job.
 - Numbers doesn't recalculate formulas when it opens a file changed without it.
   If a no-app edit returns formulas_need_recalc, call numbers_recalculate (Mac)
@@ -838,7 +838,7 @@ def iwork_create(path: str, template: str | None = None) -> dict[str, Any]:
 def numbers_set_formula(path: str, ref: str | None = None, formula: str | None = None,
                         cells: dict[str, str] | None = None, sheet: str | None = None, table: str | None = None,
                         allow_errors: bool = True, dry_run: bool = False) -> dict[str, Any]:
-    """Put a formula in one cell, e.g. ref "D10", formula "=SUM(D2:D9)", or several in one go with cells={"D10": "=SUM(D2:D9)", "E10": "=SUM(E2:E9)"}; Numbers computes them and the results are returned, with an error such as #DIV/0! reported as error. Every other cell's input is verified unchanged. Needs macOS + Numbers, file closed. dry_run=true previews the change on a copy without touching the file."""
+    """Put a formula in one cell, e.g. ref "D10", formula "=SUM(D2:D9)", or several in one go with cells={"D10": "=SUM(D2:D9)", "E10": "=SUM(E2:E9)"}; Numbers computes them and the results are returned, with a division by zero or broken reference reported as error. Every other cell's input is verified unchanged. Needs macOS + Numbers, file closed. dry_run=true previews the change on a copy without touching the file."""
     from iwork_studio import app_ops
 
     return _write(dry_run, app_ops.set_formula, _path(path, ".numbers"), ref, formula, cells=cells, sheet=sheet,

@@ -13,7 +13,7 @@ Faster for AI agents, and more of Numbers.
 - **Reads that fit.** `iwork_read` takes `sheet`, `table`, `range` and `limit`, and returns rows of values instead of a record per cell. Big files come in pages of at most 200 KB with the `next_range` to ask for. **Changed:** the old per-cell form, with styles, is now `details=true`.
 - **Slides in order.** Reading a deck without Keynote now lists its slides in presentation order, with slide number, layout, notes and hidden state, and leaves the theme's own layouts out.
 - **One call per slide.** `keynote_add_slide` takes `layout`, `title`, `body` and `notes`. `keynote_move_slide` takes `order=[3, 1, 2]` to reorder the whole deck in one go.
-- **Formulas that tell the truth.** `numbers_set_formula` reports `#DIV/0!` or `#REF!` as an `error`, also in other cells that depend on it, and takes several formulas at once with `cells`. `numbers_recalculate` and `numbers_sort` roll back if a formula turns into an error. Formulas typed with `;` and decimal commas are understood.
+- **Formulas that tell the truth.** `numbers_set_formula` reports a division by zero or a broken reference as an `error`, also in other cells that depend on it, and takes several formulas at once with `cells`. `numbers_recalculate` and `numbers_sort` roll back if a formula turns into an error. Formulas typed with `;` and decimal commas are understood.
 - **Real dates, durations, checkboxes and star ratings** with `type`, and `null` really empties a cell.
 - **`numbers_rename`** renames a sheet or a table; it refuses if a formula would break.
 - **Fix:** changing a cell's value no longer drops its number format (a currency cell stays currency).

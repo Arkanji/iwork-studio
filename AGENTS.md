@@ -94,7 +94,7 @@ Use it whenever a request touches one of those.
   the whole slide, `keynote_move_slide(order=…)` the whole new order. Each call re-opens and re-checks the file.
 - **Read what you need**: `iwork_read` takes `sheet`, `table`, `range` and `limit`; when the reply says `truncated`,
   continue from `next_range`.
-- **Formula errors are errors**: when a result carries `error` (`#DIV/0!`, `#REF!`), fix it or tell the user.
+- **Formula errors are errors**: when a result carries `error` (a division by zero, a broken reference; the file often doesn't say which), fix it or tell the user.
 - **New files never overwrite.** Pick a new name if the tool says it exists.
 - **Stale totals**: Numbers doesn't recalculate on open. When a no-app edit
   returns `formulas_need_recalc`, run `numbers_recalculate` (Mac) or tell the user.
