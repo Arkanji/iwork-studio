@@ -157,6 +157,18 @@ class _Deck:
             info.object_references.extend(r for r in refs if r is not None)
         self.touched.add(name)
 
+    def use_style(self, name: str, ident: int) -> None:
+        """Note in the package's index that the part `name` uses the style `ident` of another part."""
+        _, meta = self._package()
+        by_file = {f"Index/{c.locator or c.preferred_locator}.iwa": c for c in meta.components} if meta is not None else {}
+        user, owner = by_file.get(name), by_file.get(self.objects[ident][0])
+        if user is None or owner is None:
+            raise WriteVerificationError(f"{name} isn't listed in the deck as expected")
+        if user is owner or any(r.object_identifier == ident for r in user.external_references):
+            return
+        user.external_references.add(component_identifier=owner.identifier, object_identifier=ident)
+        self.touched.add(self._package()[0])
+
     def add_picture(self, filename: str, data: bytes, size: tuple[float, float]) -> int:
         """Store a picture in the package. Returns its identifier; `use_picture` ties it to an object."""
         _, meta = self._package()

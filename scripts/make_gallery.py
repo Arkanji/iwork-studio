@@ -20,8 +20,8 @@ from probe_design_kits import AR, EN
 GALLERY = Path(__file__).resolve().parents[1] / "gallery"
 DECKS = {"manuscript-en": EN, "ledger-en": EN, "console-en": EN, "launch-en": EN, "diwan-en": EN, "diwan-ar": AR, "majlis-ar": AR}
 # A deck with no kit, and the same file after one keynote_apply_design call.
-RESTYLE_KIT = "midnight"
-RESTYLE = [{k: v for k, v in s.items() if k in ("title", "body")} for s in (EN[0], EN[4])]
+RESTYLE_KIT = "ledger"
+RESTYLE = [{k: v for k, v in s.items() if k in ("title", "body", "table")} for s in (EN[0], EN[4], EN[6])]
 
 SHEET = (1, 2, 3, 4, 6, 9)  # cover, section, statement, number, chart, closing
 # picture → (columns, [(deck, slide), …])

@@ -449,7 +449,7 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
         if design_kit is not None:
             from iwork_studio import design
 
-            design.apply_to_keynote(target, design_kit, set_theme=False, backup_dir=target.parent / f".{target.name}.build")
+            design.apply_to_keynote(target, design_kit, set_theme=False, new_deck=True, backup_dir=target.parent / f".{target.name}.build")
     except Exception:
         target.unlink(missing_ok=True)
         _cleanup(target)

@@ -4,6 +4,15 @@ Versions follow [semantic versioning](https://semver.org). Every write in every
 version follows the same safety model: backup → scratch copy → re-read and
 compare → atomic swap.
 
+## Unreleased
+
+- **Restyling a deck now looks like building one.** `keynote_apply_design` with one of the six designed kits gives an existing deck the kit's artwork and layouts. Each slide moves to the layout that fits what's on it: cover, section, statement, number, bullets, chart, table, quote or closing. Before, it only got a plain theme with new fonts and colours.
+- **Slides you arranged by hand stay arranged.** A slide with pictures, shapes or several objects keeps its layout and gets the kit's background, type and colours. The result lists those slides in `look_at`.
+- **4:3 decks stay 4:3**: the design is fitted to the deck's own slide size, and small text stays readable.
+- **Bullets, alignment and line spacing follow the kit.** Numbered lists stay numbered.
+- **Restyling with the plain kits no longer shrinks text.**
+- **One backup, all or nothing.** The work happens on a copy, and every word, note, chart, table and picture is checked before your file is replaced.
+
 ## 2.8.0
 
 A gallery, and the whole story in Arabic.

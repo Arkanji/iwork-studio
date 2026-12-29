@@ -183,6 +183,9 @@ KITS: dict[str, dict] = {
 _SCALE = {"title_slide": {"title": 88, "body": 32}, "content": {"title": 52, "body": 28}}
 
 
+_MOST_GROWTH = 1.8  # how far a deck's own larger type may go past the scale when restyling
+
+
 def _lum(hexcolor: str) -> float:
     def ch(v):
         v /= 255
@@ -560,18 +563,25 @@ def _is_cover(slide: dict) -> bool:
     return slide["slide"] == 1 or (slide.get("layout") in _TITLE_LAYOUTS and slide.get("layout") != "Title - Top")
 
 
-def apply_to_keynote(path, kit="executive", *, set_theme: bool = True, **kw) -> dict:
-    """Theme (optional), then every slide's title and body boxes: font (Arabic-aware),
-    size from the scale, colour from the palette. Text is checked unchanged."""
+def apply_to_keynote(path, kit="executive", *, set_theme: bool = True, new_deck: bool = False, **kw) -> dict:
+    """A kit with its own look brings its artwork and layouts (keynote_restyle), unless
+    set_theme=False keeps the deck's own. Otherwise: theme (optional), then every slide's title
+    and body boxes: font (Arabic-aware), size from the scale but never smaller than it was,
+    colour from the palette. Text is checked unchanged. new_deck: sizes come from the scale alone."""
     from iwork_studio import keynote_slides as ks
     from iwork_studio import keynote_theme as kt
     from iwork_studio.keynote_deck import pick_roles
 
     k = get_kit(kit)
+    if set_theme and k.get("look"):
+        from iwork_studio import keynote_restyle
+
+        return keynote_restyle.restyle(path, k, **kw)
     steps = []
+    was = None
     if set_theme and k.get("theme"):
-        current = kt.read_style(path)["theme"]
-        if current != k["theme"] and k["theme"] in kt.list_themes():
+        was = kt.read_style(path)
+        if was["theme"] != k["theme"] and k["theme"] in kt.list_themes():
             steps.append(kt.set_theme(path, k["theme"], **kw))
 
     def fmt(role: str, scale: dict, arabic: bool, cover: bool) -> dict:
@@ -593,6 +603,12 @@ def apply_to_keynote(path, kit="executive", *, set_theme: bool = True, **kw) -> 
             kind = "title_slide" if cover else "content"
             sizes = {**_SCALE[kind], **k.get("scale", {}).get(kind, {})}
             scale = {r: round(v * factor) for r, v in sizes.items()}
+            if not new_deck:  # restyling never makes the deck harder to read
+                old = (was or before)["slides"][s["slide"] - 1]
+                for r, v in scale.items():
+                    now = (old.get(f"{r}_box") or {}).get("size")
+                    if now and now > v:
+                        scale[r] = min(now, round(v * _MOST_GROWTH))
             specs.append({"n": s["slide"], **{f"{role}_{lang}": fmt(role, scale, lang == "ar", cover)
                                               for role in ("title", "body", "other") for lang in ("lat", "ar")}})
 

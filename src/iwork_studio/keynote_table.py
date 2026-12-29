@@ -158,6 +158,35 @@ def _style_plan(rows: list[list], h: int, kit: dict) -> dict:
     return plan
 
 
+def _style_lines(styles: dict, rows: int, kit: dict, args: list, first: int = 2) -> list[str]:
+    """AppleScript, inside `tell` the table, that sets a style plan. Font names are added to
+    `args`, whose first entry is item `first` of argv."""
+    from iwork_studio import keynote_theme as kt
+
+    fonts: dict[str, int] = {}
+
+    def font_arg(f):
+        if f not in fonts:
+            args.append(f)
+            fonts[f] = len(args) + first - 1
+        return f"item {fonts[f]} of argv"
+
+    def rgb(hexcolor):
+        return "{" + ", ".join(str(v) for v in kt._rgb16(hexcolor)) + "}"
+
+    lines = [f"          set background color of row {r + 1} to {rgb(styles[(r, 0)]['fill'])}"
+             for r in range(rows) if styles[(r, 0)]["fill"]]
+    for (r, c), st in sorted(styles.items()):
+        ref = f"cell {c + 1} of row {r + 1}"
+        lines.append(f"          set font name of {ref} to {font_arg(st['font'])}")
+        lines.append(f"          set text color of {ref} to {rgb(st['color'])}")
+        if st["right"]:
+            lines.append(f"          set alignment of {ref} to right")
+        elif kit.get("look"):  # the first column would be centred
+            lines.append(f"          set alignment of {ref} to left")
+    return lines
+
+
 _READ_TABLE_STYLES = """
   const doc = app.open(Path(params.path));
   const t = doc.slides[params.slide - 1].tables()[params.index];
@@ -236,29 +265,7 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
                     lines.append(f"          set format of cell {c} of row {r} to text")
                 lines.append(f"          set value of cell {c} of row {r} to item {len(args) + 1} of argv")
     if k:
-        fonts: dict[str, int] = {}
-
-        def font_arg(f):
-            if f not in fonts:
-                args.append(f)
-                fonts[f] = len(args) + 1
-            return f"item {fonts[f]} of argv"
-
-        def rgb(hexcolor):
-            return "{" + ", ".join(str(v) for v in kt._rgb16(hexcolor)) + "}"
-
-        for r in range(nr):
-            fill = styles[(r, 0)]["fill"]
-            if fill:
-                lines.append(f"          set background color of row {r + 1} to {rgb(fill)}")
-        for (r, c), st in sorted(styles.items()):
-            ref = f"cell {c + 1} of row {r + 1}"
-            lines.append(f"          set font name of {ref} to {font_arg(st['font'])}")
-            lines.append(f"          set text color of {ref} to {rgb(st['color'])}")
-            if st["right"]:
-                lines.append(f"          set alignment of {ref} to right")
-            elif k.get("look"):  # the first column would be centred
-                lines.append(f"          set alignment of {ref} to left")
+        lines += _style_lines(styles, nr, k, args)
     if font_size is not None:
         lines.append(f"          set font size of cell range to {_as_literal(font_size)}")
     if row_height is not None:

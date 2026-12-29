@@ -1023,7 +1023,7 @@ if keynote_slides.slide_ops_enabled():
     @mcp.tool(annotations=WRITE)
     def keynote_apply_design(path: str, kit: Any = "executive", set_theme: bool = True,
                              dry_run: bool = False) -> dict[str, Any]:
-        """Make a deck look designed: the kit's theme (optional), then every slide's title and body fonts (Arabic-aware), sizes from a type scale, and colours from a contrast-checked palette. kit = a name from iwork_list_design_kits or your own {"fonts": {...}, "colors": {...}}. Text is verified unchanged. dry_run=true previews the change on a copy without touching the file."""
+        """Make an existing deck look designed. Kits marked look: true in iwork_list_design_kits (manuscript, ledger, console, launch, diwan, majlis) bring their artwork and layouts: each slide moves to the layout that fits its content; slides arranged by hand (pictures, shapes) keep their arrangement and are listed in look_at. Other kits set the theme (optional), fonts (Arabic-aware), type sizes and contrast-checked colours only. set_theme=false keeps the deck's own theme and artwork. kit = a name from iwork_list_design_kits or your own {"fonts": {...}, "colors": {...}}. Text is verified unchanged. dry_run=true previews the change on a copy without touching the file."""
         from iwork_studio import design
 
         return _write(dry_run, design.apply_to_keynote, _path(path, ".key"), kit, set_theme=set_theme)
