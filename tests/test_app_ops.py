@@ -681,7 +681,16 @@ def test_add_chart_ok(deck):
     body, args = state["as"][0]
     assert "type line_2d group by chart row" in body
     assert "data {{1, 2.5, -3}, {4, 5, 0.0003}}" in body
+    assert "set current slide to slide n" in body and "last chart" not in body  # Keynote adds to the slide in view
     assert args == [1, 2, 3, "2025", "2026", "Q1", "Q2", "Q3"]  # names travel as argv, never in the script
+
+
+def test_add_chart_in_a_box(deck):
+    d, state = deck
+    state["after"] = _with(lambda a: a["slides"][0].update(charts=1))
+    app_ops.add_chart(d, 1, ["a"], ["x"], [[1]], box=(72, 160, 880, 540))
+    body, _ = state["as"][0]
+    assert "tell last chart of slide n" in body and "set position to {72, 160}" in body and "set height to 540" in body
 
 
 def test_add_chart_wrong_slide_rolls_back(deck):

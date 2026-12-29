@@ -78,6 +78,23 @@ def test_add_table_ok(deck):
     assert "الرياض" not in body and "الرياض" in state["args"] and "cell 3 of row 3" not in body
 
 
+def test_percentages_written_as_text_line_up_right():
+    plan = ktab._style_plan([["المنطقة", "النمو"], ["الشمال", "+26%"], ["الجنوب", "+16%"]], 1, design.get_kit("diwan"))
+    assert plan[(0, 1)]["right"] and plan[(1, 1)]["right"]
+
+
+def test_text_that_looks_like_a_number_stays_text(deck):
+    d, state = deck
+    grid = [["Region", "2026"], ["North", "+18%"], ["Sum", "=1+1"]]
+    made = _made(grid)
+    made["values"][2][1] = 2
+    _after(state, [made])
+    assert ktab.add_table(d, 1, grid)["ok"]
+    body = state["script"]
+    assert "set format of cell 2 of row 1 to text" in body and "set format of cell 2 of row 2 to text" in body
+    assert "set format of cell 1 of row 1" not in body and "set format of cell 2 of row 3" not in body  # words, formula
+
+
 def test_text_turned_into_number_rolls_back(deck):
     d, state = deck
     before = _sha(d)
@@ -132,6 +149,18 @@ def _styles_for(grid, kit_name, h=1, break_font=False):
     if break_font:
         cells[1][0]["font"] = "Helvetica"
     return {"cells": cells, "geometry": {"x": 80, "y": 300, "width": 1200, "height": 300}}
+
+
+def test_arabic_text_columns_run_from_the_right():
+    plan = ktab._style_plan([["البند", "Note"], ["الإيرادات", "up"], ["التكاليف", "ثابت"]], 1, design.get_kit("diwan"))
+    assert plan[(0, 0)]["right"] and plan[(1, 0)]["right"] and not plan[(1, 1)]["right"]
+
+
+@pytest.mark.parametrize("kit", ["midnight", "console"])
+def test_dark_kit_rows_are_filled_and_readable(kit):
+    plan = ktab._style_plan(GRID, 1, design.get_kit(kit))
+    for st in plan.values():
+        assert st["fill"] and design.contrast(st["color"], st["fill"]) >= 4.5
 
 
 def test_kit_styles_every_cell_and_checks_them(deck):

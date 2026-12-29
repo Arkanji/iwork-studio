@@ -27,7 +27,6 @@ JXA `masterSlides()` throws -1700, so layouts go through AppleScript.
 from __future__ import annotations
 
 import re
-import subprocess
 from collections import Counter
 from pathlib import Path
 
@@ -115,8 +114,7 @@ def _layouts(path: str) -> dict:
         raise ThemeError(f"refusing unsafe app name {name!r}")
     script = f"""on run argv
   tell application "{name}"
-    set d to open (POSIX file (item 1 of argv))
-    try
+{ks._FIND_AS}    try
       set AppleScript's text item delimiters to linefeed
       set ms to (name of every master slide of d) as text
       set bs to {{}}
@@ -132,10 +130,7 @@ def _layouts(path: str) -> dict:
     return ms & linefeed & "<<<SLIDES>>>" & linefeed & bsText
   end tell
 end run"""
-    r = subprocess.run(["osascript", "-e", script, path], capture_output=True, text=True, timeout=ks.APP_TIMEOUT)
-    if r.returncode != 0:
-        raise RuntimeError(f"AppleScript failed (rc={r.returncode}): {r.stderr.strip()[:400]}")
-    masters, _, bases = r.stdout.rstrip("\n").partition("\n<<<SLIDES>>>\n")
+    masters, _, bases = ks._run_applescript(script, [path]).rstrip("\n").partition("\n<<<SLIDES>>>\n")
     return {"layouts": [m for m in masters.split("\n") if m], "slide_layouts": [b for b in bases.split("\n") if b]}
 
 
@@ -268,8 +263,7 @@ def _applescript_op(target: Path, body: str, args: list[str]) -> None:
         raise ThemeError(f"refusing unsafe app name {name!r}")
     script = f"""on run argv
   tell application "{name}"
-    set d to open (POSIX file (item 1 of argv))
-    try
+{ks._FIND_AS}    try
       tell d
 {body}
       end tell
@@ -281,10 +275,7 @@ def _applescript_op(target: Path, body: str, args: list[str]) -> None:
     close d saving no
   end tell
 end run"""
-    r = subprocess.run(["osascript", "-e", script, str(target), *map(str, args)],
-                       capture_output=True, text=True, timeout=ks.APP_TIMEOUT)
-    if r.returncode != 0:
-        raise RuntimeError(f"AppleScript failed (rc={r.returncode}): {r.stderr.strip()[:500]}")
+    ks._run_applescript(script, [str(target), *map(str, args)])
 
 
 def _same_slide_count(before, after):

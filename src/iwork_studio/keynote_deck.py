@@ -291,8 +291,11 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
     "report.numbers"} (header row → column names, first column → row names). A table is
     {"rows": [[header…], [row…]], "header_rows": 1} or {"from": "report.numbers", "columns":
     […], "max_rows": 8}; the kit styles it. `kit` (a design
-    kit name or dict) sets the theme and styles every slide. Creates a new deck (never overwrites)."""
-    from iwork_studio import app_ops
+    kit name or dict) sets the theme and styles every slide. Kits with their own look also read
+    "type" (cover, section, statement, number, bullets, chart, table, quote, closing; judged from
+    the content when absent), "number", "kicker", "note" and "marker"; kicker and marker given on
+    the first slide repeat on the others. Creates a new deck (never overwrites)."""
+    from iwork_studio import app_ops, keynote_native
 
     target = Path(path).expanduser().resolve()
     if target.suffix.lower() != ".key":
@@ -302,7 +305,7 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
     if not slides or len(slides) > _MAX_SLIDES:
         raise DeckError(f"give 1–{_MAX_SLIDES} slides")
     for i, sp in enumerate(slides, start=1):
-        if not isinstance(sp, dict) or not any(sp.get(k) for k in ("title", "body", "image", "notes", "chart", "table")):
+        if not isinstance(sp, dict) or not any(sp.get(k) for k in ("title", "body", "image", "notes", "chart", "table", "number")):
             raise DeckError(f"slide {i}: give at least a title, body, notes, image, chart or table")
         if sp.get("chart") and sp.get("table"):
             raise DeckError(f"slide {i}: a chart or a table, not both (one idea per slide)")
@@ -319,6 +322,8 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
         from iwork_studio import design
 
         design_kit = design.get_kit(kit)
+        if design_kit.get("look") and theme in (None, design_kit["theme"]):
+            return _build_with_look(target, slides, design_kit, charts, tables, transition)
         theme = theme or design_kit.get("theme")
     created = app_ops.create_document(target, theme)
     try:
@@ -339,9 +344,9 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
         for i, (sp, sl) in enumerate(zip(slides, shaped["slides"]), start=1):
             _check_fits(sl, sp.get("title"), _body_text(sp.get("body")), f"slide {i} ({layouts[i - 1]})")
             specs.append({"n": i, "title": sp.get("title"), "body": _body_text(sp.get("body")), "notes": sp.get("notes")})
-        ks._jxa("  const doc = app.open(Path(params.path));\n  try {\n" + _FILL_JS
+        ks._jxa("  const doc = app.open(Path(params.path));\n  try {\n" + _CLEAR_SAMPLES_JS + _FILL_JS
                 + "    app.save(doc);\n  } finally {\n    app.close(doc, {saving: 'no'});\n  }\n"
-                + "  return JSON.stringify({ok: true});", {"path": str(target), "specs": specs})
+                + "  return JSON.stringify({ok: true});", {"path": str(target), "specs": specs, "samples": _samples(shaped)})
 
         after = kt.read_style(target)
         notes = ks.read_slides(target)
@@ -351,21 +356,28 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
             _check_roles(sl, spec["title"], spec["body"], f"slide {i}")
             if sp.get("notes") is not None and _norm(notes[i - 1].get("notes")) != _norm(sp["notes"]):
                 raise ks.SlideOpVerificationError(f"slide {i} presenter notes didn't land")
+        # Text direction and chart colours aren't scriptable: set in the file, before any chart goes in.
+        keynote_native.prepare(target, design_kit)
         for i, sp in enumerate(slides, start=1):
             if sp.get("image"):
                 app_ops.add_image(target, i, sp["image"], x=sp.get("image_x"), y=sp.get("image_y"),
                                   width=sp.get("image_width"), backup_dir=target.parent / f".{target.name}.build")
             if i in charts:
                 c = charts[i]
+                spot = _chart_box(after, i) if design_kit else None
                 app_ops.add_chart(target, i, c["rows"], c["columns"], c["data"], type=c["type"], group_by=c["group_by"],
+                                  **({"box": spot} if spot else {}),
                                   backup_dir=target.parent / f".{target.name}.build")
             if i in tables:
                 from iwork_studio import keynote_table as ktab
 
-                ktab.add_table(target, i, tables[i]["rows"], header_rows=tables[i]["header_rows"], kit=design_kit,
+                place = _table_place(after, i, len(tables[i]["rows"])) if design_kit else {}
+                ktab.add_table(target, i, tables[i]["rows"], header_rows=tables[i]["header_rows"], kit=design_kit, **place,
                                backup_dir=target.parent / f".{target.name}.build")
             if transition:
                 app_ops.set_transition(target, i, transition, backup_dir=target.parent / f".{target.name}.build")
+        if tables:
+            keynote_native.rtl_tables(target)
         if design_kit is not None:
             from iwork_studio import design
 
@@ -379,6 +391,143 @@ def build_deck(path, slides: list[dict], *, theme: str | None = None, transition
             "layouts": layouts, "transition": transition, "kit": design_kit["name"] if design_kit else None,
             "charts": {i: {"type": c["type"], "rows": len(c["rows"]), "columns": len(c["columns"])} for i, c in charts.items()},
             "tables": {i: {"rows": len(t["rows"]), "columns": len(t["rows"][0])} for i, t in tables.items()}}
+
+
+def _build_with_look(target: Path, slides: list[dict], kit: dict, charts: dict, tables: dict, transition: str | None) -> dict:
+    """A deck in a kit's own look: its layouts are restyled in the file first (keynote_look),
+    then the app makes every slide from them and writes all the text."""
+    from iwork_studio import app_ops, keynote_look as kl, keynote_native, keynote_table as ktab
+
+    data = kl.look(kit["look"])
+    try:
+        kinds = kl.slide_types(slides)
+        rtl = kl.reads_right_to_left(slides)
+        installed = kl.installed_fonts()
+        specs = kl.fill_specs(slides, kinds, data, rtl, installed)
+    except kl.LookError as exc:
+        raise DeckError(str(exc)) from exc
+    for sp in specs:
+        for e in sp["extras"]:
+            e["rgb"] = kt._rgb16(e["color"])
+    scratch = {"backup_dir": target.parent / f".{target.name}.build"}
+    created = app_ops.create_document(target, kit["theme"], size=kl.SIZE)
+    try:
+        kl.dress(target, kit["look"], rtl, installed)
+        kt._applescript_op(target, kl.SLIDES_AS, [sp["layout"] for sp in specs])
+        ks._jxa("  const doc = app.open(Path(params.path));\n  try {\n" + _FILL_JS + kl.EXTRAS_JS
+                + "    app.save(doc);\n  } finally {\n    app.close(doc, {saving: 'no'});\n  }\n"
+                + "  return JSON.stringify({ok: true});", {"path": str(target), "specs": specs})
+        after, notes = kt.read_style(target), ks.read_slides(target)
+        if len(after["slides"]) != len(slides):
+            raise ks.SlideOpVerificationError(f"deck has {len(after['slides'])} slides, expected {len(slides)}")
+        for sp, sl, note in zip(specs, after["slides"], notes):
+            where = f"slide {sp['n']}"
+            if sl.get("layout") != sp["layout"]:
+                raise ks.SlideOpVerificationError(f"{where} layout reads {sl.get('layout')!r}, wanted {sp['layout']!r}")
+            _check_roles(sl, sp["title"], sp["body"], where)
+            for e in sp["extras"]:
+                there = [it for it in sl["items"] if _norm(it["text"]) == _norm(e["text"])]
+                if not there:
+                    raise ks.SlideOpVerificationError(f"{where}: the {e['role']} {e['text']!r} didn't land")
+                if not any(e["x"] - 3 <= it["x"] <= e["x"] + e["w"] + 3 and abs(it["y"] - e["y"]) <= 3
+                           for it in there if it.get("x") is not None):
+                    raise ks.SlideOpVerificationError(
+                        f"{where}: the {e['role']} sits at {[(it.get('x'), it.get('y')) for it in there]}, "
+                        f"wanted ({e['x']}, {e['y']})")
+            if sp["notes"] is not None and _norm(note.get("notes")) != _norm(sp["notes"]):
+                raise ks.SlideOpVerificationError(f"{where} presenter notes didn't land")
+        keynote_native.prepare(target, kit)
+        for i, sp in enumerate(slides, start=1):
+            if sp.get("image"):
+                app_ops.add_image(target, i, sp["image"], x=sp.get("image_x"), y=sp.get("image_y"),
+                                  width=sp.get("image_width"), **scratch)
+            if i in charts:
+                c = _mirror_chart(charts[i]) if rtl else charts[i]
+                x, y, w, h = kl.place("chart", "chart", data, rtl)  # axis labels are drawn outside the plot area
+                app_ops.add_chart(target, i, c["rows"], c["columns"], c["data"], type=c["type"], group_by=c["group_by"],
+                                  box=(x + 70, y + 20, w - 70, h - 70), **scratch)
+            if i in tables:
+                x, y, w, h = kl.place("table", "table", data, rtl)
+                row = min(100, h / len(tables[i]["rows"]))
+                ktab.add_table(target, i, tables[i]["rows"], header_rows=tables[i]["header_rows"], kit=kit, x=x, y=y, width=w,
+                               row_height=round(row, 1), font_size=round(min(38, row * 0.42), 1), **scratch)
+            if transition:
+                app_ops.set_transition(target, i, transition, **scratch)
+        if tables:
+            keynote_native.rtl_tables(target)
+    except Exception:
+        target.unlink(missing_ok=True)
+        _cleanup(target)
+        raise
+    _cleanup(target)
+    return {"ok": True, "file": str(target), "theme": created["template"], "slides": len(slides),
+            "layouts": [sp["layout"] for sp in specs], "types": kinds, "direction": "rtl" if rtl else "ltr",
+            "transition": transition, "kit": kit["name"],
+            "left_out": {sp["n"]: sp["left_out"] for sp in specs if sp["left_out"]},  # no place for these in this look
+            "charts": {i: {"type": c["type"], "rows": len(c["rows"]), "columns": len(c["columns"])} for i, c in charts.items()},
+            "tables": {i: {"rows": len(t["rows"]), "columns": len(t["rows"][0])} for i, t in tables.items()}}
+
+
+def _mirror_chart(c: dict) -> dict:
+    """Categories from right to left, the way an Arabic reader goes through them."""
+    if c["type"] == "scatter" or c["type"].startswith(("pie", "horizontal", "stacked_horizontal")):
+        return c
+    if c["group_by"] == "row":
+        return {**c, "columns": c["columns"][::-1], "data": [r[::-1] for r in c["data"]]}
+    return {**c, "rows": c["rows"][::-1], "data": c["data"][::-1]}
+
+
+# Some themes print sample words ("Date", "TEXT") in extra boxes; blank them on a new deck.
+_CLEAR_SAMPLES_JS = """    for (const sample of params.samples) {
+      doc.slides[sample.n - 1].textItems().forEach(it => {
+        try { if (sample.texts.includes(it.objectText().toString())) it.objectText = " "; } catch (e) {}
+      });
+    }
+"""
+
+
+def _samples(shaped: dict) -> list[dict]:
+    """The theme's own words on each slide of a deck nobody has written in yet (slide numbers stay)."""
+    out = []
+    for i, s in enumerate(shaped["slides"], start=1):
+        texts = sorted({it["text"] for it in s.get("items", []) if it["text"].strip() and not it["text"].strip().isdigit()})
+        if texts:
+            out.append({"n": i, "texts": texts})
+    return out
+
+
+def _content_area(style: dict, slide: int) -> tuple[float, float, float, float] | None:
+    """(x, y, width, height) under the slide's title, or None when Keynote didn't report the geometry."""
+    w, h = style.get("width"), style.get("height")
+    if not w or not h:
+        return None
+    sl = style["slides"][slide - 1]
+    title = (sl.get("title_box") or {}).get("text")
+    bottoms = [it["y"] + it["h"] for it in sl["items"]
+               if title and it["text"] == title and it.get("y") is not None and it.get("h") is not None]
+    top = min(max((max(bottoms) if bottoms else 0.2 * h) + 0.03 * h, 0.2 * h), 0.4 * h)
+    return round(0.07 * w), round(top), round(0.86 * w), round(0.92 * h - top)
+
+
+def _chart_box(style: dict, slide: int) -> tuple[float, float, float, float] | None:
+    """The plot area. Keynote draws axis labels outside it, so leave them room on the left and below."""
+    area = _content_area(style, slide)
+    if area is None:
+        return None
+    x, y, width, height = area
+    side, h = round(0.04 * style["width"]), style["height"]
+    return x + side, y + round(0.02 * h), width - side, height - round(0.07 * h)
+
+
+def _table_place(style: dict, slide: int, rows: int) -> dict:
+    """A table takes the full content width, with type and rows sized for the slide."""
+    area = _content_area(style, slide)
+    if area is None:
+        return {}
+    x, y, width, height = area
+    h = style["height"]
+    row = min(0.1 * h, height / rows)
+    return {"x": x, "y": y, "width": width, "row_height": round(row, 1), "font_size": round(min(0.036 * h, row * 0.45), 1)}
 
 
 def _cleanup(target: Path) -> None:

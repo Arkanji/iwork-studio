@@ -20,7 +20,19 @@ Principles paraphrased from Impeccable (Paul Bakaus, Apache-2.0) and UI/UX Pro M
 
 Kits: **executive** (calm corporate) · **banking** (navy + gold) · **classic** (serif, boards
 and formal reports) · **teal** (fresh) · **analytics** (data-forward) · **midnight** (dark stage,
-mint accent). All fonts ship with macOS, Arabic included (Geeza Pro, Damascus, Al Nile).
+mint accent) · **manuscript** (folded paper, essays and strategy) · **ledger** (banknote engraving,
+finance and investors) · **console** (one-bit dots, technical talks) · **launch** (one colour, giant
+headings) · **diwan** (Arabic first, carved stone, institutions) · **majlis** (Arabic first, woven
+bands, culture and events). `use_for` in the kit list says when to pick each. All fonts ship with macOS.
+
+The last six (`look: true` in the list) have their own artwork and nine slide types in a new deck. The
+type is judged from the slide; set `type` to choose: `cover`, `section`, `statement` (one sentence),
+`number` (one figure: `{"type": "number", "number": "62%", "title": "of requests in one visit"}`),
+`bullets`, `chart`, `table`, `quote` (title = the quote, body = who said it), `closing`. Small places:
+`kicker` (a short label), `note` (a side remark), `marker` (edition or date). Set `kicker` and
+`marker` on the first slide and they carry through. `left_out` in the result names anything a slide had no
+place for. Mix the types: five bullet slides in a row waste the design. Restyling an existing deck
+changes fonts and colours only.
 
 ## Slides
 
@@ -28,8 +40,8 @@ mint accent). All fonts ship with macOS, Arabic included (Geeza Pro, Damascus, A
   topic ("Revenue").
 - **Few words.** Aim for 30 words or fewer per slide; 3–5 bullets, each one line. Move the rest
   to presenter notes (`notes` in the outline).
-- **Big contrast in size.** The kits use 88 pt titles on title slides, 52 pt titles and 28 pt
-  body on content slides. Don't shrink text to fit — cut words or split the slide.
+- **Big contrast in size.** On a 1080-high slide the kits use titles of 88 pt or more on title
+  slides, 52 pt or more on content slides, and body text from 28 pt. Don't shrink text to fit — cut words or split the slide.
 - **Structure the deck as a story.** A reliable spine: hook → problem → insight → proof (numbers)
   → plan → ask. For reviews: where we are → what changed → what's next → decisions needed.
 - **Charts:** one message per chart. Pie ≤ 6 slices; grouped bars ≤ 4 series and ≤ 8 categories;
@@ -59,7 +71,12 @@ mint accent). All fonts ship with macOS, Arabic included (Geeza Pro, Damascus, A
 
 ## Arabic
 
-- Kits switch to the Arabic font automatically for Arabic text (per text box / cell).
+- Kits switch to the Arabic font automatically for Arabic text (per text box / cell). For a deck
+  that is mainly Arabic, start with **diwan** or **majlis**. A new
+  deck's Arabic titles, bullets and tables start from the right on their own.
+- In a deck that already existed, Keynote can't be told to change text direction by script: tell the
+  user to set it in Keynote (Format › Text).
+- In an Arabic table, text such as "+26%" shows as "26%+". Pass numbers as numbers where you can.
 - New Pages paragraphs are written left-to-right; tell the user to set right-to-left in Pages
   (Format › Text) if the result shows `arabic_paragraphs_left_to_right`.
 - When checking a render, assert one Arabic word.
