@@ -55,6 +55,22 @@ def _belongs(line: str, item: Counter) -> bool:
     return missing <= max(1, total // 10)
 
 
+def _is_anothers(line: dict, i: int, boxes: list[dict], sx: float, sy: float) -> bool:
+    """Is this line drawn inside another box that has the same words? A short bullet is often
+    spelled with letters the title has too."""
+    def inside(it):
+        if None in (it.get("x"), it.get("y"), it.get("w"), it.get("h")):
+            return False
+        mid = (line["top"] + line["bottom"]) / 2
+        return it["y"] * sy <= mid <= (it["y"] + it["h"]) * sy and it["x"] * sx <= line["x1"] and line["x0"] <= (it["x"] + it["w"]) * sx
+
+    def missing(it):
+        return sum((_chars(line["text"]) - _chars(it["text"])).values())
+
+    return not inside(boxes[i]) and any(
+        j != i and inside(it) and missing(it) <= missing(boxes[i]) for j, it in enumerate(boxes))
+
+
 def _excerpt(text: str, n: int = 50) -> str:
     t = " ".join((text or "").split())
     return t if len(t) <= n else t[: n - 1] + "…"
@@ -128,8 +144,11 @@ def analyse(style: dict, pages: list[dict]) -> list[dict]:
             for ln in lines:
                 ov = min(x1, ln["x1"]) - max(x0, ln["x0"])
                 if ov > 0.5 * max(1.0, ln["x1"] - ln["x0"]) and ln["top"] >= it["y"] * sy - 0.5 * ln["size"] - tol \
-                        and _belongs(ln["text"], chars):
+                        and _belongs(ln["text"], chars) and not _is_anothers(ln, i, boxes, sx, sy):
                     mine.append(ln)
+            if (sl.get("tables") or sl.get("charts")) and mine:  # cells and axis labels often repeat the title's letters
+                largest = max(ln["size"] for ln in mine)
+                mine = [ln for ln in mine if ln["size"] >= 0.75 * largest]
             drawn[i] = mine
             if mine:
                 bottom = (it["y"] + it["h"]) * sy

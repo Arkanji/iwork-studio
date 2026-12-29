@@ -120,7 +120,7 @@ On purpose, so it never breaks a file:
 
 ## Designed, not just edited
 
-Six **design kits** turn a plain deck or table into something you'd present: a font pair (Latin + Arabic, all bundled with macOS — nothing to install), a restrained palette checked for WCAG contrast, and a type scale.
+Twelve **design kits** turn a plain deck or table into something you'd present: a font pair (Latin + Arabic, all bundled with macOS — nothing to install), a restrained palette checked for WCAG contrast, and a type scale.
 
 | Kit | Feel |
 |---|---|
@@ -130,6 +130,14 @@ Six **design kits** turn a plain deck or table into something you'd present: a f
 | `teal` | Fresh and confident: deep teal |
 | `analytics` | Data-forward: strong blue, amber highlights |
 | `midnight` | Dark stage: near-black slides, white titles, mint accent |
+| `manuscript` | A folded sheet in raking light, one blue pencil line: essays, strategy, research |
+| `ledger` | Banknote engraving in green and mint: finance, investor updates, product reviews |
+| `console` | One-bit dot pictures in amber, black and putty: demos and technical talks |
+| `launch` | A one-colour stage and giant headings, something unveiled at the end: launches |
+| `diwan` | Arabic first: one line carved through limestone, lapis and brass: institutions |
+| `majlis` | Arabic first: woven bands in madder, saffron and black: culture and events |
+
+The last six are designed slide by slide: their own artwork and nine slide types (cover, section, statement, number, bullets, chart, table, quote, closing), built as real Keynote layouts. Everything you read stays live text, and the design mirrors itself for a deck in the other direction.
 
 Build with one (`keynote_build_deck(..., kit="midnight")`), restyle anything (`keynote_apply_design`, `numbers_apply_design`), or bring your brand as colours and fonts — contrast is checked. Agents also get a [design guide](https://github.com/Arkanji/iwork-studio/blob/main/skill-pack/references/design-guide.md): one idea per slide, titles that state the takeaway, right-aligned numbers, restrained colour.
 

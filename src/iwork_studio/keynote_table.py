@@ -107,22 +107,42 @@ def _as_literal(v) -> str:
     return _as_number(v)
 
 
+_NUMBER_TEXT = re.compile(r"^\s*[+\-−]?[\d.,\u0660-\u066C]+\s*[%\u066A]?\s*$")  # "+18%", "1,200"
+
+
+_TOTAL = re.compile(r"^\s*(total|sum|average|net|المجموع|الإجمالي|المتوسط|الصافي)\b", re.IGNORECASE)
+
+
 def _numeric_cols(rows: list[list], h: int) -> set[int]:
     cols = set()
     for c in range(len(rows[0])):
         vals = [r[c] for r in rows[h:] if r[c] is not None]
-        if vals and sum(_is_num(v) for v in vals) >= len(vals) / 2:
+        if vals and sum(_is_num(v) or (isinstance(v, str) and bool(_NUMBER_TEXT.match(v))) for v in vals) >= len(vals) / 2:
+            cols.add(c)
+    return cols
+
+
+def _arabic_cols(rows: list[list], h: int) -> set[int]:
+    cols = set()
+    for c in range(len(rows[0])):
+        vals = [r[c] for r in rows[h:] if isinstance(r[c], str)]
+        if vals and sum(bool(_ARABIC.search(v)) for v in vals) > len(vals) / 2:
             cols.add(c)
     return cols
 
 
 def _style_plan(rows: list[list], h: int, kit: dict) -> dict:
     """Per cell: font, text colour, fill (or None), right-aligned?"""
-    from iwork_studio.design import contrast
+    from iwork_studio.design import _lum, _mix, contrast
 
-    c = kit["colors"]
-    body_color = c.get("table_text", c["body"] if contrast(c["body"], "#FFFFFF") >= 4.5 else "#0F172A")
-    nums = _numeric_cols(rows, h)
+    c, bg = kit["colors"], kit["background"]
+    if _lum(bg) < 0.2:  # dark kit: every row filled, so light text reads on any slide
+        body_color, plain, band = c["body"], bg, _mix(bg, "#FFFFFF", 0.12)
+    else:
+        body_color = c.get("table_text", c["body"] if contrast(c["body"], "#FFFFFF") >= 4.5 else "#0F172A")
+        plain, band = bg if kit.get("look") else None, c["band"]  # a look's artwork stays out of the cells
+    right = _numeric_cols(rows, h) | _arabic_cols(rows, h)  # Arabic reads from the right
+    total = c.get("total") if len(rows) > h + 1 and _TOTAL.match(str(rows[-1][0] or "")) else None
     plan = {}
     for r, row in enumerate(rows):
         for col, v in enumerate(row):
@@ -132,8 +152,8 @@ def _style_plan(rows: list[list], h: int, kit: dict) -> dict:
                       "fill": c["header_fill"]}
             else:
                 st = {"font": kit["fonts"]["body_ar" if ar else "body"], "color": body_color,
-                      "fill": c["band"] if (r - h) % 2 == 1 else None}
-            st["right"] = col in nums
+                      "fill": total if total and r == len(rows) - 1 else band if (r - h) % 2 == 1 else plain}
+            st["right"] = col in right
             plan[(r, col)] = st
     return plan
 
@@ -144,6 +164,7 @@ _READ_TABLE_STYLES = """
   const out = t.rows().map(r => r.cells().map(c => {
     const o = {};
     try { o.font = c.fontName(); } catch (e) {}
+    try { o.size = c.fontSize(); } catch (e) {}
     try { o.color = c.textColor(); } catch (e) {}
     try { o.fill = c.backgroundColor(); } catch (e) {}
     try { o.align = String(c.alignment()); } catch (e) {}
@@ -167,7 +188,8 @@ def _same_value(want, got) -> bool:
 
 
 def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=None,
-              x: float | None = None, y: float | None = None, width: float | None = None, **kw) -> dict:
+              x: float | None = None, y: float | None = None, width: float | None = None,
+              font_size: float | None = None, row_height: float | None = None, **kw) -> dict:
     """Add a table to `slide` (1-based). rows = [[header…], [row…], …]: text, numbers, or
     null for empty; text starting with "=" is a formula. kit (name or dict) styles it."""
     from iwork_studio import keynote_slides as ks
@@ -177,13 +199,15 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
     nr, nc = len(grid), len(grid[0])
     if not isinstance(header_rows, int) or not 0 <= header_rows < max(nr, 2):
         raise TableError(f"header_rows must be between 0 and {max(nr - 1, 1)}")
-    for name, v in (("x", x), ("y", y), ("width", width)):
+    for name, v in (("x", x), ("y", y), ("width", width), ("font_size", font_size),
+                    ("row_height", row_height)):
         if v is not None and not _is_num(v):
             raise TableError(f"{name} must be a number (points)")
     if (x is None) != (y is None):
         raise TableError("give both x and y (points from the slide's top-left), or neither")
-    if width is not None and width <= 0:
-        raise TableError("width must be positive")
+    for name, v in (("width", width), ("font_size", font_size), ("row_height", row_height)):
+        if v is not None and v <= 0:
+            raise TableError(f"{name} must be positive")
     k = None
     if kit is not None:
         from iwork_studio import design
@@ -208,6 +232,8 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
                 lines.append(f"          set value of cell {c} of row {r} to {_as_literal(v)}")
             else:
                 args.append(v)
+                if not v.startswith("=") and any(ch.isdigit() for ch in v):  # "2026" or "+18%" stay as typed
+                    lines.append(f"          set format of cell {c} of row {r} to text")
                 lines.append(f"          set value of cell {c} of row {r} to item {len(args) + 1} of argv")
     if k:
         fonts: dict[str, int] = {}
@@ -231,6 +257,12 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
             lines.append(f"          set text color of {ref} to {rgb(st['color'])}")
             if st["right"]:
                 lines.append(f"          set alignment of {ref} to right")
+            elif k.get("look"):  # the first column would be centred
+                lines.append(f"          set alignment of {ref} to left")
+    if font_size is not None:
+        lines.append(f"          set font size of cell range to {_as_literal(font_size)}")
+    if row_height is not None:
+        lines.append(f"          set height of every row to {_as_literal(row_height)}")
     if x is not None and y is not None:
         lines.append(f"          set position to {{{_as_literal(x)}, {_as_literal(y)}}}")
     if width is not None:
@@ -277,7 +309,7 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
                             if isinstance(want, str) and not isinstance(got[r][c], str) else ""
                         raise ks.SlideOpVerificationError(
                             f"cell row {r + 1}, column {c + 1} reads {got[r][c]!r}, wanted {want!r}{hint}")
-            if k or (x is not None and y is not None) or width is not None:
+            if k or (x is not None and y is not None) or width is not None or font_size is not None:
                 st = ks._jxa(_READ_TABLE_STYLES, {"path": str(target), "slide": slide, "index": index})
                 for (r, c), w in styles.items():
                     cell = st["cells"][r][c]
@@ -287,10 +319,14 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
                             "(is that font installed on this Mac?)")
                     if not kt._close(kt._color_hex(cell.get("color")), w["color"].lower()):
                         raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: text colour didn't land")
-                    if w["fill"] and not kt._close(kt._color_hex(cell.get("fill")), w["fill"].lower()):
-                        raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: fill didn't land")
+                    fill = kt._color_hex(cell.get("fill"))  # vivid colours come back rounded by the display's profile
+                    if w["fill"] and not kt._close(fill, w["fill"].lower(), tol=16):
+                        raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: fill reads {fill}, wanted {w['fill']}")
                     if w["right"] and "right" not in str(cell.get("align") or "").lower():
                         raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: not right-aligned")
+                sizes = {c.get("size") for row in st["cells"] for c in row if c.get("size") is not None}
+                if font_size is not None and any(abs(v - font_size) > 0.6 for v in sizes):
+                    raise ks.SlideOpVerificationError(f"table type size reads {sorted(sizes)}, wanted {font_size}")
                 geo = st.get("geometry") or {}
                 if x is not None and y is not None and (abs(geo.get("x", 1e9) - x) > 1 or abs(geo.get("y", 1e9) - y) > 1):
                     raise ks.SlideOpVerificationError(f"table position reads {geo}, wanted ({x}, {y})")

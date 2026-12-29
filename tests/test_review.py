@@ -136,3 +136,20 @@ def test_live_review_flags_overflow(tmp_path):
     assert out["slides"] == 2 and not [f for f in out["findings"] if f["slide"] == 1]
     assert {"dense"} <= {f["kind"] for f in out["findings"] if f["slide"] == 2}
     assert review.slide_image(tmp_path / "r.key", 1)[:2] == b"\xff\xd8"  # JPEG
+
+
+def test_table_cells_are_not_read_as_title_overflow():
+    title = "Revenue by region, north leads"
+    st = _style({"items": [_box(title, 100, 80, 1700, 160)], "tables": [{"rows": 2, "cols": 2}]})
+    pg = _page(_line(title, 110, 100, 1500, 180, 72), _line("Region Revenue", 120, 330, 1400, 370, 30),
+               _line("North", 120, 420, 300, 460, 30))
+    assert review.analyse(st, [pg]) == []
+    st["slides"][0]["tables"] = []
+    assert kinds(review.analyse(st, [pg])) != []
+
+
+def test_bullets_spelled_with_the_titles_letters_are_not_its_overflow():
+    title, bullet = "ثلاث خطوات غطّت تكلفتها", "خفض الكلفة"
+    st = _style({"items": [_box(title + " " + bullet, 100, 80, 1700, 160), _box(bullet + "\r" + "تسعير", 100, 300, 1700, 600)]})
+    pg = _page(_line(title, 900, 100, 1790, 180, 72), _line(bullet, 1400, 420, 1790, 470, 50))
+    assert review.analyse(st, [pg]) == []

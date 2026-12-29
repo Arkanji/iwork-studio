@@ -1120,11 +1120,12 @@ def _as_number(v) -> str:
 
 
 def add_chart(path, slide: int, rows: list[str], columns: list[str], data: list[list], *,
-              type: str = "bar", group_by: str = "row", **kw) -> dict:
+              type: str = "bar", group_by: str = "row", box: tuple | None = None, **kw) -> dict:
     """Add a chart to `slide` (1-based) from data: one data row per entry in `rows` (series
     or categories, depending on group_by), one value per entry in `columns`.
     type: bar, stacked_bar, horizontal_bar, stacked_horizontal_bar, line, area,
-    stacked_area, pie, scatter (and *_3d). Every slide's text and other charts are checked."""
+    stacked_area, pie, scatter (and *_3d). box = (x, y, width, height) in points places it.
+    Every slide's text and other charts are checked."""
     from iwork_studio import keynote_slides as ks
     from iwork_studio import keynote_theme as kt
 
@@ -1158,8 +1159,10 @@ def add_chart(path, slide: int, rows: list[str], columns: list[str], data: list[
                 if y.get("charts") != want:
                     raise ks.SlideOpVerificationError(f"slide {i} has {y.get('charts')} charts, expected {want}")
 
+        # Keynote adds the chart to the slide in view, whatever slide it is told, so go there first.
         # values are embedded as validated number literals; names travel as argv
         body = f"""        set n to (item 2 of argv) as integer
+        set current slide to slide n
         set nr to (item 3 of argv) as integer
         set nc to (item 4 of argv) as integer
         set rn to {{}}
@@ -1171,6 +1174,14 @@ def add_chart(path, slide: int, rows: list[str], columns: list[str], data: list[
           set end of cn to item (4 + nr + i) of argv
         end repeat
         add chart slide n row names rn column names cn data {literal} type {kind} group by chart {group_by}"""
+        if box:
+            bx, by, bw, bh = (_as_number(v) for v in box)
+            body += f"""
+        tell last chart of slide n
+          set width to {bw}
+          set height to {bh}
+          set position to {{{bx}, {by}}}
+        end tell"""
         script = {"applescript": body, "args": [slide, len(rows), len(columns), *names]}
         return script, {}, expect, {"slide": slide, "type": str(type).lower(), "rows": len(rows),
                                     "columns": len(columns)}
@@ -1219,9 +1230,10 @@ def slideshow(action: str, path=None, *, from_slide: int = 1) -> dict:
 _KINDS = {".numbers": "Numbers", ".key": "Keynote", ".pages": "Pages"}
 
 
-def create_document(path, template: str | None = None) -> dict:
+def create_document(path, template: str | None = None, *, size: tuple[int, int] | None = None) -> dict:
     """New .numbers / .key / .pages from Apple's built-in templates (Keynote: themes).
-    The app saves the new document into a temp folder; it's checked, then moved into place."""
+    The app saves the new document into a temp folder; it's checked, then moved into place.
+    size = (width, height) sets a new Keynote deck's slide size."""
     dst = Path(path).expanduser().resolve()
     kind = _KINDS.get(dst.suffix.lower())
     if not kind:
@@ -1248,7 +1260,7 @@ def create_document(path, template: str | None = None) -> dict:
     }}
   }}
   const before = ids();
-  app.documents.push(app.Document({{{prop}: app.{coll}.byName(want)}}));
+  app.documents.push(app.Document({{{prop}: app.{coll}.byName(want), ...(params.size || {{}})}}));
   let fresh = [];
   for (let i = 0; i < 50 && !fresh.length; i++) {{
     fresh = ids().filter(id => !before.includes(id));
@@ -1265,7 +1277,8 @@ def create_document(path, template: str | None = None) -> dict:
   }}
   return JSON.stringify({{template: want}});"""
     try:
-        out = _jxa(kind, body, {"template": template, "out": str(tmp)})
+        out = _jxa(kind, body, {"template": template, "out": str(tmp),
+                                "size": {"width": size[0], "height": size[1]} if size and kind == "Keynote" else None})
         if out.get("unknown"):
             raise AppOpError(f"unknown template {out['unknown']!r}; available: {out['available']}")
         if out.get("unidentified") is not None:

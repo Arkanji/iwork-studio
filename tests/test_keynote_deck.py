@@ -12,7 +12,15 @@ import pytest
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "src"))
 
-from iwork_studio import app_ops, keynote_deck as kd, keynote_io, keynote_slides as ks, keynote_theme as kt  # noqa: E402
+from iwork_studio import app_ops, keynote_deck as kd, keynote_io, keynote_native, keynote_slides as ks, keynote_theme as kt  # noqa: E402
+
+
+@pytest.fixture(autouse=True)
+def _stub_native(request, monkeypatch):
+    """The stubbed app writes placeholder bytes, not a real .key package (see test_keynote_native.py)."""
+    if "aqua" not in request.keywords:
+        monkeypatch.setattr(keynote_native, "prepare", lambda p, kit=None: {})
+        monkeypatch.setattr(keynote_native, "rtl_tables", lambda p: 0)
 
 
 def _sha(p):
@@ -353,3 +361,23 @@ def test_live_build_deck_with_chart(tmp_path):
     ], kit="executive")
     assert out["ok"] and out["charts"] == {2: {"type": "bar", "rows": 2, "columns": 3}}
     assert [s.get("charts") for s in kt.read_style(tmp_path / "chart.key")["slides"]] == [0, 1]
+
+
+def test_theme_sample_words_are_found_not_slide_numbers():
+    shaped = {"slides": [{"items": [_item(0, "Date", 10, 10), _item(1, "", 20, 10), _item(2, "3", 700, 10)]},
+                         {"items": [_item(0, "", 10, 10)]}]}
+    assert kd._samples(shaped) == [{"n": 1, "texts": ["Date"]}]
+
+
+def test_table_place_fills_the_content_width_under_the_title():
+    style = {"width": 1024, "height": 768, "slides": [
+        {"title_box": {"text": "T"}, "items": [{"text": "T", "x": 50, "y": 60, "w": 900, "h": 140}]}]}
+    p = kd._table_place(style, 1, 4)
+    assert p["width"] > 0.8 * 1024 and p["y"] > 200 and p["font_size"] >= 20
+    many = kd._table_place(style, 1, 30)
+    x, y, w, h = kd._content_area(style, 1)
+    assert (x, y, w) == (p["x"], p["y"], p["width"]) and y + h < 768
+    cx, cy, cw, ch = kd._chart_box(style, 1)
+    assert cx > x and cx + cw == x + w and cy > y and cy + ch < y + h  # room for axis labels
+    assert many["y"] + 30 * many["row_height"] <= 768 and many["font_size"] < p["font_size"]
+    assert kd._table_place({"slides": style["slides"]}, 1, 4) == {}

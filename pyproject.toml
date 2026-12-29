@@ -52,4 +52,4 @@ Issues = "https://github.com/Arkanji/iwork-studio/issues"
 where = ["src"]
 
 [tool.setuptools.package-data]
-iwork_studio = ["samples/*"]
+iwork_studio = ["samples/*", "looks/*"]

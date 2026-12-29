@@ -31,7 +31,7 @@ def test_samples_ship_in_the_package():
     files = {p.name for p in resources.files("iwork_studio").joinpath("samples").iterdir()}
     assert set(samples.SAMPLES) <= files
     pyproject = (REPO / "pyproject.toml").read_text()
-    assert 'iwork_studio = ["samples/*"]' in pyproject
+    assert '"samples/*"' in pyproject and '"looks/*"' in pyproject
 
 
 def test_capabilities_reports_fence_backups_and_try_it(monkeypatch, tmp_path):

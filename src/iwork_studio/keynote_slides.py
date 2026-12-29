@@ -231,6 +231,45 @@ def _moves(order: list[int]) -> list[tuple[int, int]]:
     return moves
 
 
+# AppleScript's `open (POSIX file …)` can be refused for a file outside Keynote's sandbox
+# ("Operation not permitted", and `open` returns missing value); JXA's `app.open(Path(…))`
+# is granted access. So JXA opens the deck, and AppleScript finds that open document by its
+# exact file path, never "front document".
+_FIND_AS = """    set d to missing value
+    repeat with x in documents
+      set fp to ""
+      try
+        set fp to POSIX path of ((file of x) as alias)
+      end try
+      if fp ends with "/" then set fp to text 1 thru -2 of fp
+      if fp is (item 1 of argv) then
+        set d to contents of x
+        exit repeat
+      end if
+    end repeat
+    if d is missing value then error "the deck didn't open in Keynote" number -10000
+"""
+
+
+def _run_applescript(script: str, args: list[str]) -> str:
+    """Run an AppleScript on the deck args[0], opened for it first. The script closes it."""
+    _jxa("  app.open(Path(params.path));\n  return JSON.stringify({ok: true});", {"path": args[0]})
+    try:
+        r = subprocess.run(["osascript", "-e", script, *args], capture_output=True, text=True, timeout=APP_TIMEOUT)
+        if r.returncode != 0:
+            raise RuntimeError(f"AppleScript failed (rc={r.returncode}): {r.stderr.strip()[:500]}")
+    except Exception:
+        try:  # never leave the deck open
+            _jxa("""  app.documents().forEach(d => {
+    try { const f = d.file(); if (f && f.toString() === params.path) app.close(d, {saving: 'no'}); } catch (e) {}
+  });
+  return JSON.stringify({ok: true});""", {"path": args[0]})
+        except Exception:  # noqa: BLE001, S110 - the first error is the one to report
+            pass
+        raise
+    return r.stdout
+
+
 def _applescript(target: Path, op: str, params: dict) -> None:
     _assert_aqua()
     name = app_name(_APP)
@@ -245,8 +284,7 @@ def _applescript(target: Path, op: str, params: dict) -> None:
         args += [str(params["n"]), str(params["to"])]
     script = f"""on run argv
   tell application "{name}"
-    set d to open (POSIX file (item 1 of argv))
-    try
+{_FIND_AS}    try
       tell d{_OP_AS[op]}
       end tell
       save d
@@ -257,14 +295,7 @@ def _applescript(target: Path, op: str, params: dict) -> None:
     close d saving no
   end tell
 end run"""
-    result = subprocess.run(
-        ["osascript", "-e", script, *args],
-        capture_output=True, text=True, timeout=APP_TIMEOUT,
-    )
-    if result.returncode != 0:
-        raise RuntimeError(
-            f"AppleScript failed (rc={result.returncode}): {result.stderr.strip()[:500]}"
-        )
+    _run_applescript(script, args)
 
 
 def _apply(target: Path, op: str, params: dict) -> None:

@@ -28,6 +28,8 @@ def test_every_kit_meets_wcag_aa(name):
     assert design.contrast(c["body"], bg) >= 4.5
     assert design.contrast(c["header_text"], c["header_fill"]) >= 4.5
     assert design.contrast(c.get("table_text", c["body"]), c["band"]) >= 4.5
+    assert design.contrast(c.get("subtitle", c["body"]), bg) >= 4.5
+    assert k["use_for"]
     assert {"heading", "body", "heading_ar", "body_ar", "family", "family_ar"} <= set(k["fonts"])
 
 
@@ -36,6 +38,20 @@ def test_numbers_knows_every_kit_family():
 
     for k in design.KITS.values():
         assert k["fonts"]["family"] in FONT_FAMILY_TO_NAME and k["fonts"]["family_ar"] in FONT_FAMILY_TO_NAME
+
+
+def test_twelve_kits_and_two_start_from_arabic():
+    kits = design.list_kits()
+    presets = [k for k in kits if not k.get("saved")]
+    assert len(presets) == 12 and all(k["use_for"] for k in presets)
+    assert sum(k["about"].startswith("Arabic first") for k in presets) >= 2
+
+
+def test_every_kit_font_is_a_font_numbers_lists():
+    """All presets use fonts that ship with macOS; a typo in a PostScript name shows up here."""
+    for name, k in design.KITS.items():
+        for role in ("heading", "body", "heading_ar", "body_ar"):
+            assert design._family_of(k["fonts"][role]), (name, role, k["fonts"][role])
 
 
 def test_contrast_values():
@@ -50,6 +66,19 @@ def test_custom_kit_is_contrast_checked():
         design.get_kit({"colors": {"accent": "teal"}})
     k = design.get_kit({"name": "brand", "colors": {"title": "#0B1F3A", "accent": "#2DD4BF"}})
     assert k["colors"]["title"] == "#0B1F3A" and k["fonts"]["family"] == "Helvetica Neue"
+
+
+def test_custom_kit_subtitle_and_scale():
+    k = design.get_kit({"colors": {"subtitle": "#9A3412"}, "scale": {"content": {"title": 60}}})
+    assert k["colors"]["subtitle"] == "#9A3412" and k["scale"] == {"content": {"title": 60}}
+    with pytest.raises(design.DesignError, match="subtitle"):
+        design.get_kit({"colors": {"subtitle": "#FDE68A"}})
+    for bad in ({"content": {"title": 300}}, {"content": {"footer": 30}}, {"cover": {"title": 60}}, {"content": {"title": "60"}}):
+        with pytest.raises(design.DesignError, match="scale"):
+            design.get_kit({"scale": bad})
+    # A base's own subtitle is dropped, not refused, when the new background doesn't suit it.
+    k = design.get_kit({"base": "ledger", "background": "#000000", "colors": {"title": "#FFFFFF", "body": "#CBD5E1"}})
+    assert "subtitle" not in k["colors"] and k["scale"]
 
 
 def test_unknown_kit():
@@ -139,6 +168,20 @@ def test_keynote_design_ok(deck):
     assert sp1["title_ar"] == {"font": "GeezaPro-Bold", "size": 88, "rgb": kt._rgb16("#0F172A")}  # title slide
     assert sp2["title_lat"]["font"] == "HelveticaNeue-Bold" and sp2["title_lat"]["size"] == 52
     assert sp2["body_lat"]["size"] == 28 and sp2["other_lat"]["size"] is None
+
+
+def test_keynote_design_uses_the_kits_subtitle_and_scale(deck):
+    d, state = deck
+    kit = {"colors": {"subtitle": "#9A3412"}, "scale": {"title_slide": {"title": 120}, "content": {"title": 60}}}
+    a = _designed()
+    a["slides"][0]["items"][0]["size"], a["slides"][1]["items"][1]["size"] = 120.0, 60.0
+    a["slides"][0]["items"][1]["color"] = "#9a3412"
+    state["after"] = a
+    assert design.apply_to_keynote(d, kit, set_theme=False)["ok"]
+    cover, content = state["params"]["specs"]
+    assert cover["title_ar"]["size"] == 120 and content["title_lat"]["size"] == 60
+    assert cover["body_lat"] == {"font": "HelveticaNeue", "size": 32, "rgb": kt._rgb16("#9A3412")}
+    assert content["body_lat"]["rgb"] == kt._rgb16("#334155") and content["body_lat"]["size"] == 28
 
 
 def test_keynote_design_survives_text_box_reordering(deck):
@@ -262,6 +305,11 @@ def test_save_kit_never_overwrites_or_shadows_presets(kits_dir):
         design.save_kit("../evil", kit)
 
 
+def test_saved_kit_keeps_its_scale(kits_dir):
+    design.save_kit("Loud", {"base": "launch"})
+    assert design.get_kit("Loud")["scale"] == design.KITS["launch"]["scale"]
+
+
 def test_save_kit_checks_contrast(kits_dir):
     with pytest.raises(design.DesignError, match="contrast"):
         design.save_kit("Pale", {"colors": {"title": "#EEEEEE"}})
@@ -319,7 +367,7 @@ def test_extract_kit_rejects_other_files(tmp_path):
         design.extract_kit(p)
 
 
-def test_keynote_design_scales_type_to_deck_width(deck):
+def test_keynote_design_scales_type_to_deck_height(deck):
     d, state = deck
     narrow = copy.deepcopy(STYLE)
     narrow["width"], narrow["height"] = 1024, 768
@@ -327,7 +375,7 @@ def test_keynote_design_scales_type_to_deck_width(deck):
     after = _designed()
     for sl in after["slides"]:
         for it in sl["items"]:
-            it["size"] = float(round(it["size"] * 1024 / 1920))
+            it["size"] = float(round(it["size"] * 768 / 1080))
     after["width"], after["height"] = 1024, 768
     reads = {"n": 0}
 
@@ -343,4 +391,12 @@ def test_keynote_design_scales_type_to_deck_width(deck):
     finally:
         ktm.read_style = ktm_read
     sizes = {sp["title_lat"]["size"] for sp in state["params"]["specs"]}
-    assert sizes == {47, 28} and k  # 88 → 47 on the title slide, 52 → 28 on content slides
+    assert sizes == {63, 37} and k  # 88 → 63 on the title slide, 52 → 37 on content slides
+
+
+def test_custom_kit_arabic_scale_and_look():
+    assert design.get_kit({"arabic_scale": 1.2})["arabic_scale"] == 1.2
+    assert "look" not in design.get_kit({"base": "diwan"})  # a preset's artwork isn't your brand's
+    assert "arabic_scale" not in design.get_kit({"base": "majlis", "fonts": {"heading_ar": "GeezaPro-Bold"}})
+    with pytest.raises(design.DesignError):
+        design.get_kit({"arabic_scale": 3})

@@ -21,7 +21,7 @@
     {"title": "Gallery of decks it made", "vf": 5, "ms": 5, "fp": 3, "sprints": 1.5, "status": "Todo", "track": "Now", "release": "v2.7.0", "spec": "specs/004-show-it/spec.md"},
     {"title": "Gallery of decks it made + launch posts", "vf": 5, "ms": 5, "fp": 3, "sprints": 1.5, "status": "Todo", "track": "Now", "release": "v2.7.0", "spec": "specs/004-show-it/spec.md", "archived": true},
     {"title": "Arabic README and landing + Arabic sample deck", "vf": 5, "ms": 4, "fp": 3, "sprints": 1, "status": "Todo", "track": "Now", "release": "v2.7.0", "spec": "specs/005-arabic-and-kits/spec.md"},
-    {"title": "Six new design kits (two Arabic-first)", "vf": 5, "ms": 3, "fp": 4, "sprints": 1, "status": "Todo", "track": "Now", "release": "v2.7.0", "spec": "specs/005-arabic-and-kits/spec.md"},
+    {"title": "Six new design kits (two Arabic-first)", "vf": 5, "ms": 3, "fp": 4, "sprints": 1, "status": "Done", "track": "Now", "release": "v2.7.0", "spec": "specs/005-arabic-and-kits/spec.md"},
     {"title": "Numbers breadth: real dates, rename, clear, checkbox cells", "vf": 3, "ms": 3, "fp": 1, "sprints": 1, "status": "In Progress", "track": "Later", "release": "v2.9.0", "spec": "specs/006-numbers-breadth/spec.md"},
     {"title": "Opt-in iwork_feedback (local only, pre-filled issue)", "vf": 3, "ms": 2, "fp": 2, "sprints": 1, "status": "Todo", "track": "Later", "release": "v2.8.x", "spec": "specs/006-numbers-breadth/spec.md", "archived": true},
     {"title": "Hermes portable plugin + catalog PR", "vf": 3, "ms": 2, "fp": 1, "sprints": 1.5, "status": "Done", "track": "Now", "release": "v2.6.1", "spec": "specs/006-numbers-breadth/spec.md"},
