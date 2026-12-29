@@ -88,3 +88,12 @@ def test_readme_lists_every_tool_with_the_right_counts():
     count = Counter(n.split("_")[0] for n in names)
     assert {k: int(v) for k, v in shown.items()} == {
         "Any file": count["iwork"], "Numbers": count["numbers"], "Keynote": count["keynote"], "Pages": count["pages"]}
+
+
+def test_arabic_readme_paragraphs_start_in_arabic():
+    """GitHub sets each block's direction from its first letter, so a Latin first word flips it."""
+    text = (REPO / "README.ar.md").read_text(encoding="utf-8")
+    text = re.sub(r"```.*?```|<[^>]+>|\]\([^)]*\)", "", text, flags=re.S)
+    for line in filter(None, (ln.strip() for ln in text.splitlines())):
+        first = re.search(r"&rlm;|[A-Za-z\u0621-\u064A]", line)
+        assert not (first and first.group().isascii() and first.group() != "&rlm;" and not line.startswith("|")), line
