@@ -4,9 +4,11 @@ Versions follow [semantic versioning](https://semver.org). Every write in every
 version follows the same safety model: backup → scratch copy → re-read and
 compare → atomic swap.
 
-## Unreleased
+## 2.7.0
 
-Faster for AI agents, and more of Numbers.
+Faster for AI agents, more of Numbers, and six new design kits.
+
+**Read this before you upgrade:** `iwork_read` on a Numbers file now returns rows of values. If you read its old per-cell output, pass `details=true`.
 
 - **Many cells in one call.** `numbers_edit_cells` writes up to 2,000 cells of a table in one save, with one backup. Every written cell is read back and everything else in the file is checked. One bad cell and nothing is written.
 - **Several times faster on big tables.** Editing one cell of a 3,000-row table takes about 3 seconds instead of 12, and 50 cells take the same 3 seconds in one call. Keynote decks are read in a fraction of a second instead of about 6.

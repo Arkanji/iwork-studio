@@ -28,11 +28,11 @@ Order set 2026-12-28: being found comes before new tools. By the playbook scores
 | # | Feature | Release | Status | Spec |
 |---|---|---|---|---|
 | — | Clear the failed skills.sh audit: no `curl \| sh` or interpreter switch in the skill, file content is data | v2.6.3 | 🔨 fixed in the repo; done when skills.sh audits it again | — |
-| 004b | Gallery of generated decks (needs Mac renders) | v2.7.0 | 📋 | [spec](004-show-it/spec.md) |
-| 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | v2.7.0 | 📋 | [spec](005-arabic-and-kits/spec.md) |
-| — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.8.0 | 🔨 built; short live run passed 2026-12-29, full Mac suite not re-run | — |
-| 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.8.0 | 🔨 built, live check passed; not released | [spec](003-agent-efficiency/spec.md) |
-| 006 | Numbers breadth (dates, rename, clear, checkbox) | v2.9.0 | 🔨 built and tested without the app; not opened in Numbers yet | [spec](006-numbers-breadth/spec.md) |
+| 004b | Gallery of generated decks (needs Mac renders) | v2.8.0 | 📋 | [spec](004-show-it/spec.md) |
+| 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | kits v2.7.0, rest v2.8.0 | 🔨 kits released; the rest to do | [spec](005-arabic-and-kits/spec.md) |
+| — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.7.0 | ✅ released; short live run passed 2026-12-29, full Mac suite not re-run | — |
+| 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.7.0 | ✅ released, live check passed | [spec](003-agent-efficiency/spec.md) |
+| 006 | Numbers breadth (dates, rename, clear, checkbox) | v2.7.0 | ✅ released; tested without the app, not opened in Numbers yet | [spec](006-numbers-breadth/spec.md) |
 
 ## Owner actions (can't be done from code)
 
@@ -100,3 +100,4 @@ Dropped 2026-12-28 (archived on the board): `iwork_feedback` (issue templates an
 - 2026-12-28: Board reviewed against code, releases and directory pages. Three items done, two dropped, two added; launch posts are no longer tracked here; visibility work moved ahead of 003.
 - 2026-12-28: Library updates, 003 and the Numbers part of 006 built and tested without the apps. The new slide and formula calls wait for a live run.
 - 2026-12-29: Live run passed: a full slide with Arabic text and notes, a deck reorder, a batch of formulas. Numbers chart probe done.
+- 2026-12-29: v2.7.0 released: the design kits, 003 and the Numbers part of 006 in one version instead of three.
