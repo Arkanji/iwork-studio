@@ -28,8 +28,8 @@ Order set 2026-12-28: being found comes before new tools. By the playbook scores
 | # | Feature | Release | Status | Spec |
 |---|---|---|---|---|
 | — | Clear the failed skills.sh audit: no `curl \| sh` or interpreter switch in the skill, file content is data | v2.6.3 | 🔨 fixed in the repo; done when skills.sh audits it again | — |
-| 004b | Gallery of generated decks | v2.8.0 | 🔨 [built](../gallery/README.md) from existing Keynote renders; the before/after restyle needs one short Mac run | [spec](004-show-it/spec.md) |
-| 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | kits v2.7.0, rest v2.8.0 | 🔨 kits released; Arabic README and sample outline written, owner's review next; Pages RTL probe to do | [spec](005-arabic-and-kits/spec.md) |
+| 004b | Gallery of generated decks | v2.8.0 | ✅ [gallery](../gallery/README.md) released; a before/after restyle picture is optional and not in it | [spec](004-show-it/spec.md) |
+| 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | kits v2.7.0, rest v2.8.0 | 🔨 kits, Arabic README and Arabic sample outline released; Pages RTL probe to do | [spec](005-arabic-and-kits/spec.md) |
 | — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.7.0 | ✅ released; short live run passed 2026-12-29, full Mac suite not re-run | — |
 | 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.7.0 | ✅ released, live check passed | [spec](003-agent-efficiency/spec.md) |
 | 006 | Numbers breadth (dates, rename, clear, checkbox) | v2.7.0 | ✅ released; tested without the app, not opened in Numbers yet | [spec](006-numbers-breadth/spec.md) |

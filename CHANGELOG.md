@@ -4,7 +4,7 @@ Versions follow [semantic versioning](https://semver.org). Every write in every
 version follows the same safety model: backup → scratch copy → re-read and
 compare → atomic swap.
 
-## Unreleased
+## 2.8.0
 
 A gallery, and the whole story in Arabic.
 
