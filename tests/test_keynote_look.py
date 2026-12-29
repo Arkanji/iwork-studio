@@ -227,9 +227,11 @@ def builder(tmp_path, monkeypatch):
     def read(path):
         slides = []
         for i, (sp, lay) in enumerate(zip(state["specs"], state["layouts"]), start=1):
-            texts = [sp["title"], sp["body"], *([] if state["lose_extra"] else [e["text"] for e in sp["extras"]])]
+            items = [{"text": t} for t in (sp["title"], sp["body"]) if t]
+            if state["lose_extra"] is not True:
+                items += [{"text": e["text"], "x": e["x"], "y": e["y"] + (state["lose_extra"] or 0)} for e in sp["extras"]]
             slides.append({"slide": i, "layout": lay, "title_box": {"text": sp["title"]}, "body_box": {"text": sp["body"]},
-                           "items": [{"index": n, "text": t} for n, t in enumerate(texts) if t]})
+                           "items": [{"index": n, **it} for n, it in enumerate(items)]})
         return {"theme": "Basic White", "layouts": [], "slides": slides, "width": 1920, "height": 1080}
 
     monkeypatch.setattr(app_ops, "create_document", create)
@@ -267,6 +269,14 @@ def test_build_deck_checks_the_small_text(builder):
     tmp, state = builder
     state["lose_extra"] = True
     with pytest.raises(ks.SlideOpVerificationError, match="kicker"):
+        kd.build_deck(tmp / "new.key", OUTLINE, kit="diwan")
+    assert not (tmp / "new.key").exists()
+
+
+def test_build_deck_checks_where_the_small_text_sits(builder):
+    tmp, state = builder
+    state["lose_extra"] = 40
+    with pytest.raises(ks.SlideOpVerificationError, match="kicker sits at"):
         kd.build_deck(tmp / "new.key", OUTLINE, kit="diwan")
     assert not (tmp / "new.key").exists()
 

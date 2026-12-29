@@ -425,10 +425,15 @@ def _build_with_look(target: Path, slides: list[dict], kit: dict, charts: dict, 
             if sl.get("layout") != sp["layout"]:
                 raise ks.SlideOpVerificationError(f"{where} layout reads {sl.get('layout')!r}, wanted {sp['layout']!r}")
             _check_roles(sl, sp["title"], sp["body"], where)
-            there = [_norm(it["text"]) for it in sl["items"]]
             for e in sp["extras"]:
-                if _norm(e["text"]) not in there:
+                there = [it for it in sl["items"] if _norm(it["text"]) == _norm(e["text"])]
+                if not there:
                     raise ks.SlideOpVerificationError(f"{where}: the {e['role']} {e['text']!r} didn't land")
+                if not any(e["x"] - 3 <= it["x"] <= e["x"] + e["w"] + 3 and abs(it["y"] - e["y"]) <= 3
+                           for it in there if it.get("x") is not None):
+                    raise ks.SlideOpVerificationError(
+                        f"{where}: the {e['role']} sits at {[(it.get('x'), it.get('y')) for it in there]}, "
+                        f"wanted ({e['x']}, {e['y']})")
             if sp["notes"] is not None and _norm(note.get("notes")) != _norm(sp["notes"]):
                 raise ks.SlideOpVerificationError(f"{where} presenter notes didn't land")
         keynote_native.prepare(target, kit)

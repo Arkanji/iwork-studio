@@ -317,8 +317,9 @@ def add_table(path, slide: int, rows: list[list], *, header_rows: int = 1, kit=N
                             "(is that font installed on this Mac?)")
                     if not kt._close(kt._color_hex(cell.get("color")), w["color"].lower()):
                         raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: text colour didn't land")
-                    if w["fill"] and not kt._close(kt._color_hex(cell.get("fill")), w["fill"].lower()):
-                        raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: fill didn't land")
+                    fill = kt._color_hex(cell.get("fill"))  # vivid colours come back rounded by the display's profile
+                    if w["fill"] and not kt._close(fill, w["fill"].lower(), tol=16):
+                        raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: fill reads {fill}, wanted {w['fill']}")
                     if w["right"] and "right" not in str(cell.get("align") or "").lower():
                         raise ks.SlideOpVerificationError(f"cell row {r + 1}, column {c + 1}: not right-aligned")
                 sizes = {c.get("size") for row in st["cells"] for c in row if c.get("size") is not None}

@@ -176,14 +176,32 @@ EXTRAS_JS = """    for (const sp of params.specs) {
         const ot = (role === "title" ? s.defaultTitleItem : s.defaultBodyItem).objectText;
         ot.font = f.font; ot.size = f.size;
       }
-      for (const e of sp.extras) {
-        s.textItems.push(app.TextItem({objectText: e.text}));
-        const all = s.textItems, it = all[all.length - 1], ot = it.objectText;
+      // Keynote reorders a slide's text boxes as they fill, so a new box is found by its text, never by its place.
+      const find = (text) => {
+        const all = s.textItems, n = all.length;
+        for (let i = n - 1; i >= 0; i--) if (all[i].objectText().toString() === text) return all[i];
+        throw new Error("a text box is missing on slide " + sp.n);
+      };
+      sp.extras.forEach((e, k) => {
+        const mark = "\u241F" + sp.n + "." + k;
+        s.textItems.push(app.TextItem({objectText: mark}));
+        let ot = find(mark).objectText;
         ot.font = e.font; ot.size = e.size; ot.color = e.rgb;
-        if (e.wrap || it.width() > e.w) it.width = e.w;
-        const free = e.w - it.width();
+        find(mark).position = {x: e.x, y: 0};
+        const near = () => {
+          const all = s.textItems, n = all.length;
+          for (let i = 0; i < n; i++) {
+            const p = all[i].position();
+            if (all[i].objectText().toString() === e.text && Math.abs(p.y) < 60 && Math.abs(p.x - e.x) < e.w + 60 &&
+                Math.abs(all[i].objectText.size() - e.size) < 1) return all[i];
+          }
+          throw new Error("a text box is missing on slide " + sp.n);
+        };
+        find(mark).objectText = e.text;
+        if (e.wrap || near().width() > e.w) near().width = e.w;
+        const it = near(), free = e.w - it.width();
         it.position = {x: e.x + (e.align === "start" ? 0 : e.align === "center" ? free / 2 : free), y: e.y};
-      }
+      });
     }
 """
 
