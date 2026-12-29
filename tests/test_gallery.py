@@ -73,3 +73,18 @@ def test_sample_outline_headlines_match_the_data():
     assert f"**{round((ar[0][-1] - ar[0][0]) / growth(ar)[0] * 100)}%**" in text
     assert all(a < b for r in ar for a, b in zip(r, r[1:], strict=False))
     assert all(r[-1] > r[0] for r in en)
+
+
+def test_readme_lists_every_tool_with_the_right_counts():
+    import asyncio
+    from collections import Counter
+
+    from iwork_studio import mcp_server
+
+    names = {t.name for t in asyncio.run(mcp_server.mcp.list_tools())}
+    text = (REPO / "README.md").read_text(encoding="utf-8")
+    assert names <= set(re.findall(r"`(\w+)`", text)) and f"## All {len(names)} tools" in text
+    shown = dict(re.findall(r"<summary><b>(Any file|Numbers|Keynote|Pages)</b> \((\d+)\)", text))
+    count = Counter(n.split("_")[0] for n in names)
+    assert {k: int(v) for k, v in shown.items()} == {
+        "Any file": count["iwork"], "Numbers": count["numbers"], "Keynote": count["keynote"], "Pages": count["pages"]}

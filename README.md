@@ -21,7 +21,7 @@ Every change is backed up, verified and undoable, and anything risky is refused,
 
 | 🛡️ **Never damages your file** | 🎨 **Designed from your data** | ع **Arabic first-class** |
 |:--|:--|:--|
-| Backup → change a copy → re-read and compare → atomic swap. Open files are left alone. One call undoes any change. | Turn a spreadsheet into a Keynote deck with chart and table slides in your brand kit, then review it as rendered. | Arabic and right-to-left text round-trip exactly, in every app and every export. |
+| Backup → change a copy → re-read and compare → atomic swap. Open files are left alone. One call undoes any change. | Turn a spreadsheet into a Keynote deck with chart and table slides in your brand kit, then review it as rendered. | Arabic text round-trips exactly in every app. New Arabic decks read from the right, and the design mirrors with them. |
 
 [**Install**](#install) · [**Gallery**](https://github.com/Arkanji/iwork-studio/tree/main/gallery) · [Try it](#just-ask-in-english-or-arabic) · [Safety](#the-safety-model) · [What it can do](#what-it-can-do) · [All tools](#all-67-tools) · [For AI agents](#for-ai-agents) · [Changelog](https://github.com/Arkanji/iwork-studio/blob/main/CHANGELOG.md)
 
@@ -51,7 +51,7 @@ Every change is backed up, verified and undoable, and anything risky is refused,
 | **Claude desktop app** (Mac, from Terminal) | Paste in Terminal: `curl -LsSf https://raw.githubusercontent.com/Arkanji/iwork-studio/main/install.sh \| sh`, then quit Claude (Cmd-Q) and reopen |
 | **Claude Code, as a plugin** (tools + skill) | `/plugin marketplace add Arkanji/iwork-studio`, then `/plugin install iwork-studio@iwork-studio` |
 | **Claude Code, tools only** | `claude mcp add iwork-studio -- uvx --from iwork-studio@latest iwork-studio-mcp` |
-| **Hermes Agent** (tools + skill) | `hermes plugins install iwork-studio`, then `hermes plugins enable iwork-studio`. See [`hermes/`](hermes/README.md) |
+| **Hermes Agent** (tools + skill) | `hermes plugins install iwork-studio`, then `hermes plugins enable iwork-studio`. See [`hermes/`](https://github.com/Arkanji/iwork-studio/blob/main/hermes/README.md). The Hermes catalog still installs 2.6.1 while it reviews our update: with that version, save and close your open iWork documents before asking for a new file ([fixed in 2.6.3](https://github.com/Arkanji/iwork-studio/blob/main/CHANGELOG.md#263)) |
 | **Cursor, VS Code, Codex, any MCP client** | `uvx --from iwork-studio@latest iwork-studio-mcp config`, then paste the printed JSON into the client's MCP settings. Also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.Arkanji/iwork-studio` |
 
 That's it. The installer sets up [`uv`](https://docs.astral.sh/uv/) if needed, and uv brings its own Python.
@@ -98,9 +98,9 @@ That's it. The installer sets up [`uv`](https://docs.astral.sh/uv/) if needed, a
 
 | | **Numbers** | **Keynote** | **Pages** |
 |---|---|---|---|
-| **Read** | Every sheet, table, cell, formula and format | Every slide's text, notes, layout, theme, styling and charts | Body text, placeholders and tables |
+| **Read** | Every sheet, table, cell, formula and format, whole or by range ⚡ | Every slide's text, notes and layout ⚡ · theme, styling and charts | Body text, placeholders and tables |
 | **Create** | From data or CSV ⚡ · from a built-in template · from your own file | **A designed deck from an outline, with chart and table slides** (straight from a Numbers table) · from a built-in theme · from your own deck | From a built-in template · from your own file |
-| **Edit content** | Cells ⚡ · formulas · recalculate · insert/delete rows and columns ⚡ · add tables and sheets ⚡ · sort | Find/replace across the deck ⚡ · slide titles and bullets · add, duplicate, delete, move, hide slides · presenter notes · images · charts · tables | Replace text everywhere · replace the body · fill placeholders · table cells (text, numbers, formulas) |
+| **Edit content** | Cells, one or up to 2,000 at once ⚡ · real dates, durations, checkboxes and star ratings ⚡ · rename sheets and tables ⚡ · formulas · recalculate · insert/delete rows and columns ⚡ · add tables and sheets ⚡ · sort | Find/replace across the deck ⚡ · slide titles and bullets · add, duplicate, delete, move, hide slides · presenter notes · images · charts · tables | Replace text everywhere · replace the body · fill placeholders · table cells (text, numbers, formulas) |
 | **Design** | Design kits ⚡ · your brand kit ⚡ · fonts, colours, fill, alignment, wrap ⚡ · currency, %, dates, decimals ⚡ · borders ⚡ · widths and heights ⚡ · headers ⚡ · merges ⚡ | Design kits · your brand kit · theme · slide layout · text font, size and colour · styled tables · transitions | — |
 | **Review** | | **Design review** of what Keynote draws: text off the slide or past its box, text Keynote had to shrink, overlaps, small text, crowded slides · any slide as an image | |
 | **Export** | PDF · Excel · CSV | PDF · PowerPoint · images · movie | PDF · Word · EPUB · text · RTF |
@@ -108,7 +108,7 @@ That's it. The installer sets up [`uv`](https://docs.astral.sh/uv/) if needed, a
 
 ⚡ = works anywhere, no app needed (pure Python). Everything else drives the real app on a Mac with a logged-in session, classic iWork or the Creator Studio apps.
 
-**Every file type:** preview any change before it's made (`dry_run`), look up metadata, pull the preview thumbnail, find files with Spotlight, check that a word is visibly rendered, check the rendered font/size/colour, list backups and undo.
+**Every file type:** preview a change to an existing file before it's made (`dry_run`), look up metadata, pull the preview thumbnail, find files with Spotlight, check that a word is visibly rendered, check the rendered font/size/colour, list backups and undo.
 
 ### What it won't do
 
@@ -118,7 +118,7 @@ On purpose, so it never breaks a file:
 - **Charts in Numbers and Pages** aren't created. Numbers' scripting can place a chart, but the command that would give it a table's data isn't there, and we don't click through the app's menus and risk your file. Keynote charts can be added. To chart sorted data without touching a Numbers chart, sort into a new table (`numbers_sort` with `to_new_table`) and build a Keynote chart slide from it.
 - **Pages** is limited to text and existing tables: replace, set body, placeholders and table cells. New tables can't be created (Pages 15 doesn't script it), and page-layout documents, like most letter templates, have no body text. There is no Pages file format parser anywhere, so it doesn't fake one.
 - **Formulas and row shifts**: in a table that has formulas, rows and columns can only be appended without the app. Inserting in the middle would leave references pointing at the wrong cells.
-- **Not scriptable by Apple**, so not offered: Numbers table styles, Keynote shape fill and text alignment, deleting a Keynote table, editing a theme's master slides. Page margins and page setup are planned.
+- **Not scriptable by Apple**, so not offered: Numbers table styles, Keynote shape fill and text alignment, deleting a Keynote table, editing the master slides of a deck you already have. Page margins and page setup are planned.
 
 ## Designed, not just edited
 
@@ -175,9 +175,12 @@ backup → change a scratch copy → re-open it and compare → atomic swap
 
 ## Arabic & RTL
 
+- **New decks read from the right.** In a deck built from an Arabic outline, titles, bullets, bullet marks and table columns start on the right, and the kit's artwork mirrors to match.
+- **Two kits are Arabic first**, `diwan` and `majlis`, and every kit pairs its Latin font with an Arabic one. [See them](https://github.com/Arkanji/iwork-studio/tree/main/gallery).
 - Arabic text round-trips exactly in all three apps, including presenter notes, Pages placeholders and Pages table cells.
 - **Paragraph direction is checked in Pages.** A replace that flips a right-to-left paragraph to left-to-right is rolled back. Pages writes new paragraphs left-to-right, even Arabic ones, and scripting can't change that, so those are flagged: set the direction in Pages (Format › Text).
 - Values are kept as typed: Arabic-Indic digits (`١٢٣`), `"$1,234.56"` and `=…` text stay text. Pass a real number when you want a number.
+- In Arabic Keynote tables, a plus or minus sign can land on the wrong side of its number.
 - When checking a rendered PDF, assert **one** Arabic word. PDF text layers reorder multi-word RTL text.
 
 ## All 67 tools
@@ -185,7 +188,7 @@ backup → change a scratch copy → re-open it and compare → atomic swap
 Writes are marked destructive and reads read-only, so clients can ask before writing. Every write that changes an existing file takes `dry_run=true` for a preview. Every tool has a title, every parameter a description, and every tool says when to use it instead of its siblings. Need fewer? Load only some toolsets (see *Load less* under [Install](#install)).
 
 <details open>
-<summary><b>Any file</b> (17)</summary>
+<summary><b>Any file</b> (18)</summary>
 
 | Tool | What it does |
 |---|---|
@@ -296,7 +299,7 @@ numbers_structure.import_csv("sales.csv", "sales.numbers")
 design.apply_to_numbers("sales.numbers", "banking")
 numbers_format.set_cell_style("sales.numbers", "A1:D1", bold=True, fill_color="#1A7F79", font_color="#FFFFFF")
 numbers_format.set_number_format("sales.numbers", "B2:B99", "currency", currency_code="SAR", decimal_places=2)
-numbers_io.edit_cell("sales.numbers", "B2", 2500)
+numbers_io.edit_cells("sales.numbers", {"B2": 2500, "B3": 1800})
 keynote_io.edit_text("pitch.key", "2025", "2026")
 keynote_slides.set_presenter_notes("pitch.key", 1, "ملاحظات")          # macOS + Keynote
 exporter.export("pitch.key", "pptx")                                     # macOS + Keynote
@@ -321,12 +324,13 @@ backups.restore_backup("sales.numbers", backups.list_backups("sales.numbers")[0]
 13. **Keynote colours are 0–65535 per channel**, not 0–255 or 0–1.
 14. **Pages page-layout documents have no body text** (`bodyText()` is null), and most letter and flyer templates are page layout. Placeholders are filled and checked across every text box instead.
 15. **Pages tables are invisible to JavaScript** scripting but readable and writable from AppleScript; creating tables is broken in Pages 15, so only existing tables are offered.
-16. **The Pages sandbox refuses AppleScript `open`** for files outside it; JavaScript `open` is allowed, so documents are opened that way and then found by their exact path.
+16. **The Pages and Keynote sandboxes can refuse AppleScript `open`** for files outside them; JavaScript `open` is allowed, so documents are opened that way and then found by their exact path.
 17. **numbers-parser can break formulas on re-save** (an upstream report). Every no-app write compares every formula, so a broken one is caught and nothing changes.
 18. **Numbers doesn't recalculate formulas when it opens a file changed without it**: a total keeps its old result. Edits made without the app say so, and `numbers_recalculate` has Numbers recompute every formula.
 19. **A rounding library used by numbers-parser wipes every warning filter in the process** on each save. It's wrapped so it stays quiet without touching anyone else's settings.
 20. **Don't keep the repo in iCloud Drive.** Sync creates "main 2" copies inside `.git`.
 21. **Keynote creates tables only one way**: `tell slide n to make new table` works, while `make new table at end of tables of slide n` and deleting a table fail with `-10000`. A failed table add is undone by restoring the backup.
+22. **Keynote can't script text direction.** In a new deck, right-to-left titles, bullets and tables are set in the file while it's being built, then read back.
 
 More, each with its status: [`jxa-traps.md`](https://github.com/Arkanji/iwork-studio/blob/main/skill-pack/references/jxa-traps.md) (including traps borrowed from [reichenbach/iwork_mcp](https://github.com/reichenbach/iwork_mcp)).
 
@@ -343,11 +347,13 @@ MCP server · CLI scripts · skill                     →  thin wrappers over t
 
 ```
 src/iwork_studio/   numbers_io · numbers_format · numbers_structure · keynote_io · keynote_slides · keynote_theme
-                    keynote_deck · keynote_table · design · review · preview · pages_io · app_ops · exporter
-                    helpers · format_check · render_verify · pdf · backups · apps · mcp_server
+                    keynote_deck · keynote_look · keynote_native · keynote_table · design · review · preview
+                    pages_io · app_ops · exporter · format_check · render_verify · pdf · safety · backups
+                    apps · fonts · helpers · samples · toolsets · mcp_server; looks/ = the kits' artwork
 mcpb/               Claude Desktop extension manifest (scripts/build_mcpb.sh builds the .mcpb)
 skill-pack/         SKILL.md · CLI scripts · references (capabilities, traps, pins); also the Claude Code plugin
 .claude-plugin/     plugin marketplace (one plugin: skill-pack/)
+gallery/            decks it made, with their outlines (scripts/make_gallery.py)
 tests/              headless suite (CI) · `pytest -m aqua` = live suite for a Mac with iWork
 install.sh          one-line setup for the Claude desktop app
 ```

@@ -10,6 +10,7 @@ A gallery, and the whole story in Arabic.
 
 - **[Gallery](gallery/README.md).** One outline built in the six designed kits, in English and Arabic, rendered by Keynote, with the outline and the prompt behind it. `scripts/make_gallery.py` rebuilds the pictures on a Mac.
 - **[Arabic README](README.ar.md)**, written in Arabic, linked from the top of the English one.
+- **Both READMEs match 2.7.0**: right-to-left decks, dates and checkboxes, many cells at once, and a note for Hermes users still on 2.6.1.
 - **An Arabic sample outline** (`sample-outline-ar.md`) comes with `iwork_samples`, to build an Arabic deck from the Arabic sales sheet.
 - **Fixed:** a try-it prompt named a design kit that doesn't exist, and two headlines in the English sample outline didn't match the sample data.
 

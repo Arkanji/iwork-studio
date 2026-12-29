@@ -29,5 +29,5 @@
     <text x="462" y="242" fill="#bf5af2" font-size="26" font-weight="600">.pages</text>
     <text x="554" y="242" fill="#d1d1d6" font-size="26"> — verified, atomic, Arabic-safe.</text>
   </g>
-  <text x="1200" y="286" fill="#48484a" font-size="14" text-anchor="end" font-family="Menlo,monospace">76/76 tests · no repair prompts · every write backed up</text>
+  <text x="1124" y="280" fill="#48484a" font-size="14" text-anchor="end" font-family="Menlo,monospace">every write backed up · checked · undoable</text>
 </svg>
