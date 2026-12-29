@@ -99,7 +99,9 @@ _STYLE_INVENTORY = """
         return {text: ot().toString(), font: ot.font(), size: ot.size(), color: c};
       } catch (e) { return null; }
     };
-    inv.slides.push({slide: s + 1, items: items, transition: transition, images: images, charts: charts, tables: tables,
+    let notes = null;
+    try { notes = slides[s].presenterNotes().toString(); } catch (e) {}
+    inv.slides.push({slide: s + 1, notes: notes, items: items, transition: transition, images: images, charts: charts, tables: tables,
                      title_box: box(() => slides[s].defaultTitleItem()),
                      body_box: box(() => slides[s].defaultBodyItem())});
   }
@@ -243,9 +245,12 @@ def _run(path, op: str, plan, *, backup_dir=None, max_backups: int = 10) -> dict
             )
         after = read_style(target)
         expect(before, after)
-        if op != "add_chart" and [x.get("charts") for x in before["slides"]] != [x.get("charts") for x in after["slides"]]:
+        kept = list(after["slides"])
+        if op == "add_slide":  # the slides that were there before
+            kept.pop(summary["slide"] - 1)
+        if op != "add_chart" and [x.get("charts") for x in before["slides"]] != [x.get("charts") for x in kept]:
             raise ks.SlideOpVerificationError("a chart was added, lost or moved — rolled back")
-        tb, ta = [x.get("tables") for x in before["slides"]], [x.get("tables") for x in after["slides"]]
+        tb, ta = [x.get("tables") for x in before["slides"]], [x.get("tables") for x in kept]
         if op != "add_table" and None not in tb and None not in ta and tb != ta:
             raise ks.SlideOpVerificationError("a table was added, lost or changed — rolled back")
         keynote_io.read_key(target)  # parser re-parse gate

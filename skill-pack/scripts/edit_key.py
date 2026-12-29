@@ -57,7 +57,7 @@ def main() -> int:
     if args.cmd == "read":
         if not os.path.exists(args.path):
             return _emit({"error": f"file not found: {args.path}"}, 1)
-        return _emit(keynote_io.read_key(args.path), 0)
+        return _emit(keynote_io.read_key(args.path, schema=True), 0)
 
     if args.cmd == "replace":
         try:

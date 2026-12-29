@@ -27,7 +27,7 @@ from iwork_studio.backups import backup_dir_for as _bdir_for
 
 __all__ = [
     "set_formula", "sort_table", "list_placeholders", "fill_placeholders", "set_transition",
-    "read_tables", "set_table_cells", "recalculate", "add_image", "add_chart", "slideshow", "create_document", "TRANSITIONS", "CHART_TYPES", "AppOpError",
+    "read_tables", "set_table_cells", "recalculate", "add_image", "add_chart", "slideshow", "create_document", "TRANSITIONS", "CHART_TYPES", "AppOpError", "FormulaErrorsError",
 ]
 
 
@@ -106,7 +106,13 @@ def _numbers_target(path, sheet, table, *, whole_document: bool = False):
     return target, doc, sh, tb
 
 
+class _Error(str):
+    """What an error cell shows ("#DIV/0!"), so it never reads as an empty result."""
+
+
 def _values(doc) -> dict:
+    from iwork_studio.numbers_io import error_text
+
     out = {}
     for i in range(len(doc.sheets)):
         sh = doc.sheets[i]
@@ -115,7 +121,7 @@ def _values(doc) -> dict:
             for r in range(tb.num_rows):
                 for c in range(tb.num_cols):
                     cell = tb.cell(r, c)
-                    v = cell.value
+                    v = _Error(error_text(cell)) if error_text(cell) else cell.value
                     out[(sh.name, tb.name, r, c)] = (
                         v.isoformat() if hasattr(v, "isoformat") else v, cell.formula if cell.is_formula else None)
     return out
@@ -127,6 +133,37 @@ _FOPS = str.maketrans({"×": "*", "÷": "/", "≠": "<>", "≤": "<=", "≥": ">
 
 def _fnorm(f: str | None) -> str:
     return re.sub(r"[\s$]", "", (f or "").lstrip("=").translate(_FOPS)).upper()
+
+
+_STRINGS = re.compile(r'("(?:[^"]|"")*")')
+
+
+def _typed_forms(formula: str) -> set[str]:
+    """The ways Numbers may have understood a typed formula. With a comma-decimal region it
+    takes =ROUND(B2*0,15;2); the file always stores =ROUND(B2×0.15,2)."""
+    parts = _STRINGS.split(formula)
+    code = parts[::2]
+    if any(";" in p for p in code):
+        def fix(p: str) -> str:
+            return re.sub(r"(?<![\w.])(\d+),(\d+)", r"\1.\2", p).replace(";", ",")
+        plain = "".join(p.replace(";", ",") if i % 2 == 0 else p for i, p in enumerate(parts))
+        return {_fnorm(plain), _fnorm("".join(fix(p) if i % 2 == 0 else p for i, p in enumerate(parts)))}
+    out, depth, masked = {_fnorm(formula)}, 0, []
+    for i, p in enumerate(parts):  # no ";": a comma outside every bracket can only be a decimal
+        if i % 2:
+            masked.append(p)
+            continue
+        text = ""
+        for ch in p:
+            depth += (ch == "(") - (ch == ")")
+            text += "." if ch == "," and depth == 0 else ch
+        masked.append(text)
+    out.add(_fnorm("".join(masked)))
+    return out
+
+
+def _formula_matches(typed: str, got: str | None) -> bool:
+    return _fnorm(got) in _typed_forms(typed)
 
 
 def _numbers_write(path, sheet, table, op: str, body: str, params: dict, expect, summary: dict,
@@ -188,32 +225,72 @@ _NUM_TABLE = """    const sh = doc.sheets.byName(params.sheet);
 """
 
 
-def set_formula(path, ref: str, formula: str, *, sheet: str | None = None, table: str | None = None, **kw) -> dict:
-    """Put a formula (e.g. "=SUM(B2:B9)") in one cell; Numbers computes it.
-    Every other cell's input is checked unchanged (computed results may update)."""
+class FormulaErrorsError(RuntimeError):
+    """Numbers computed an error (#DIV/0!, #REF!…) where there was none; the file was restored."""
+
+
+def _new_errors(before: dict, after: dict) -> dict:
+    """{"Table!B4": "#DIV/0!"} for every cell that shows an error now and didn't before."""
+    from iwork_studio.numbers_io import a1
+
+    return {f"{k[1]}!{a1(k[2], k[3])}": str(v) for k, (v, _) in after.items()
+            if isinstance(v, _Error) and not isinstance(before.get(k, (None,))[0], _Error)}
+
+
+def _refuse_errors(errors: dict, what: str, tail: str = "") -> None:
+    if errors:
+        listed = ", ".join(f"{ref} = {text}" for ref, text in list(errors.items())[:10])
+        raise FormulaErrorsError(f"{what} gives {len(errors)} new error(s): {listed}. Rolled back.{tail}")
+
+
+MAX_FORMULAS = 500
+
+
+def set_formula(path, ref: str | None = None, formula: str | None = None, *, cells: dict | None = None,
+                sheet: str | None = None, table: str | None = None, allow_errors: bool = True, **kw) -> dict:
+    """Put a formula (e.g. "=SUM(B2:B9)") in one cell, or several at once with
+    cells={"B10": "=SUM(B2:B9)", …}, in one open/save; Numbers computes them.
+    Every other cell's input is checked unchanged (computed results may update).
+    An error result is reported as "error"; allow_errors=False rolls back instead."""
     from iwork_studio import numbers_io as nio
 
-    if not isinstance(formula, str) or not formula.strip().startswith("="):
-        raise AppOpError('formula must start with "=" (e.g. "=SUM(B2:B9)")')
+    if (cells is None) == (ref is None and formula is None):
+        raise AppOpError('give ref and formula, or cells={"B10": "=SUM(B2:B9)", …}')
+    wanted = {ref: formula} if cells is None else cells
+    if not isinstance(wanted, dict) or not 1 <= len(wanted) <= MAX_FORMULAS:
+        raise AppOpError(f"cells must hold 1 to {MAX_FORMULAS} formulas")
+    for r0, f0 in wanted.items():
+        if not isinstance(r0, str) or not isinstance(f0, str) or not f0.strip().startswith("="):
+            raise AppOpError(f'{r0}: a formula must start with "=" (e.g. "=SUM(B2:B9)")')
     target, doc, sh, tb = _numbers_target(path, sheet, table)
-    r, c = nio._parse_ref(ref)
-    if not (0 <= r < tb.num_rows and 0 <= c < tb.num_cols):
-        raise nio.CellRefError(f"{ref} is outside {tb.name!r} ({tb.num_rows} rows × {tb.num_cols} columns)")
-    key = (sh.name, tb.name, r, c)
-    from iwork_studio.numbers_format import _col_letters
-
-    a1 = f"{_col_letters(c)}{r + 1}"
+    todo: dict = {}
+    for r0, f0 in wanted.items():
+        r, c = nio._parse_ref(r0)
+        if not (0 <= r < tb.num_rows and 0 <= c < tb.num_cols):
+            raise nio.CellRefError(f"{r0} is outside {tb.name!r} ({tb.num_rows} rows × {tb.num_cols} columns)")
+        if (r, c) in todo:
+            raise AppOpError(f"{nio.a1(r, c)} is given twice")
+        todo[(r, c)] = f0.strip()
+    results: dict = {}
+    broken: dict = {}
 
     def expect(before, after, after_doc):
         if set(after) != set(before):
             raise nio.WriteVerificationError("table shape changed — rolled back")
-        got_formula = after[key][1]
-        if got_formula is None:
-            raise nio.WriteVerificationError(f"{ref} did not become a formula (reads {after[key][0]!r}) — rolled back")
-        if _fnorm(got_formula) != _fnorm(formula):
-            raise nio.WriteVerificationError(f"{ref} formula reads {got_formula!r}, wanted {formula!r} — rolled back")
+        for (r, c), text in todo.items():
+            value, got = after[(sh.name, tb.name, r, c)]
+            at = nio.a1(r, c)
+            if got is None:
+                raise nio.WriteVerificationError(f"{at} did not become a formula (reads {value!r}) — rolled back")
+            if not _formula_matches(text, got):
+                raise nio.WriteVerificationError(
+                    f"{at}: Numbers read {text!r} as '={got}' — rolled back. If this Mac writes decimals with a "
+                    "comma, separate function arguments with a semicolon (=ROUND(B2;2))")
+            results[at] = {"formula": text, "result": None if isinstance(value, _Error) else value}
+            if isinstance(value, _Error):
+                results[at]["error"] = str(value)
         for k, (v, f) in before.items():
-            if k == key:
+            if k[:2] == (sh.name, tb.name) and k[2:] in todo:
                 continue
             if f is None and after[k][1] is None and after[k][0] != v:
                 raise nio.WriteVerificationError(f"{k[1]}!R{k[2] + 1}C{k[3] + 1} changed ({v!r} → {after[k][0]!r})")
@@ -221,21 +298,40 @@ def set_formula(path, ref: str, formula: str, *, sheet: str | None = None, table
                 raise nio.WriteVerificationError(f"formula at {k[1]}!R{k[2] + 1}C{k[3] + 1} changed")
             if (f is None) != (after[k][1] is None):
                 raise nio.WriteVerificationError(f"{k[1]}!R{k[2] + 1}C{k[3] + 1} changed kind")
+        errors = _new_errors(before, after)
+        if not allow_errors:
+            still = {f"{tb.name}!{at}": x["error"] for at, x in results.items() if "error" in x}
+            _refuse_errors({**errors, **still}, "this")
+        own = {f"{tb.name}!{at}" for at in results}
+        broken.update({ref: text for ref, text in errors.items() if ref not in own})
 
-    body = _RECALC_ALL + _NUM_TABLE + "    tb.cells.byName(params.ref).value = params.formula;\n"
+    body = _RECALC_ALL + _NUM_TABLE + "    params.formulas.forEach(([ref, f]) => { tb.cells.byName(ref).value = f; });\n"
     out = _numbers_write(path, sheet, table, "set_formula", body,
-                         {"ref": a1, "formula": formula.strip()}, expect, {"ref": a1, "formula": formula.strip()}, **kw)
-    from numbers_parser import Document
-
-    t2 = nio._resolve_cell(Document(out["file"]), out["sheet"], out["table"])[1]
-    out["result"] = t2.cell(r, c).value
+                         {"formulas": [[nio.a1(r, c), f] for (r, c), f in todo.items()]}, expect, {}, **kw)
+    failed = [at for at, x in results.items() if "error" in x]
+    results = {at: {**x, "result": nio._jsonable(x["result"])} for at, x in results.items()}
+    if cells is None:
+        (at, one), = results.items()
+        out.update(ref=at, **one)
+    else:
+        out["cells"] = results
+        if failed:
+            out["cells_in_error"] = failed
+    if broken:
+        out["other_cells_now_in_error"] = dict(list(broken.items())[:50])
+    if failed or broken:
+        out["note"] = ("Numbers computed an error. The formula is in the file; fix it or its inputs, or undo with "
+                       "iwork_restore_backup, and don't report this as finished.")
     return out
 
 
-def recalculate(path, **kw) -> dict:
+def recalculate(path, *, allow_errors: bool = False, **kw) -> dict:
     """Make Numbers recompute every formula from the current values (after no-app edits,
-    Numbers keeps showing the old results). Formulas and all other values are checked unchanged."""
+    Numbers keeps showing the old results). Formulas and all other values are checked unchanged.
+    A formula that turns into an error rolls the file back, unless allow_errors=True."""
     from iwork_studio import numbers_io as nio
+
+    errors: dict = {}
 
     def expect(before, after, after_doc):
         if set(after) != set(before):
@@ -246,8 +342,14 @@ def recalculate(path, **kw) -> dict:
                     raise nio.WriteVerificationError(f"{k[1]}!R{k[2] + 1}C{k[3] + 1} changed — rolled back")
             elif _fnorm(after[k][1]) != _fnorm(f):
                 raise nio.WriteVerificationError(f"formula at {k[1]}!R{k[2] + 1}C{k[3] + 1} changed — rolled back")
+        errors.update(_new_errors(before, after))
+        if not allow_errors:
+            _refuse_errors(errors, "recalculating", " The totals still show their old values. Fix the inputs, or use "
+                                                    "allow_errors=true to keep the errors visible in the file.")
 
     out = _numbers_write(path, None, None, "recalculate", _RECALC_ALL, {}, expect, {}, whole_document=True, **kw)
+    if errors:
+        out["new_errors"] = dict(list(errors.items())[:50])
     return out
 
 
@@ -395,6 +497,7 @@ def sort_table(path, column: str, *, descending: bool = False, sheet: str | None
     def expect(before, after, after_doc):
         if set(after) != set(before):
             raise nio.WriteVerificationError("table shape changed — rolled back")
+        _refuse_errors(_new_errors(before, after), "sorting")
         for k, v in before.items():
             if (k[0], k[1]) != (sh.name, tb.name) and after[k] != v:
                 raise nio.WriteVerificationError(f"table {k[1]!r} changed collaterally — rolled back")

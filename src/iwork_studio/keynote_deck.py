@@ -23,7 +23,7 @@ from pathlib import Path
 from iwork_studio import keynote_slides as ks
 from iwork_studio import keynote_theme as kt
 
-__all__ = ["build_deck", "set_slide_text", "DeckError", "pick_roles"]
+__all__ = ["build_deck", "add_slide", "set_slide_text", "DeckError", "pick_roles"]
 
 _TITLE_LAYOUTS = ("Title", "Title - Center", "Title & Subtitle", "Title - Top")
 _CONTENT_LAYOUTS = ("Title & Bullets", "Title, Bullets & Photo", "Bullets", "Title - Top")
@@ -180,6 +180,74 @@ def _pick_layout(available: list[str], wanted: str | None, first: bool, chart: b
         if name in available:
             return name
     return available[0]
+
+
+# argv: path, position (-1 = end), layout, then a flag and a value for title, body and notes.
+# The slide is made at the end, filled there, then moved, so its number is known throughout.
+_ADD_AS = """        set a to (item 2 of argv) as integer
+        set c to count of slides
+        make new slide at end of slides with properties {base slide:master slide (item 3 of argv)}
+        set s to slide (c + 1)
+        if (item 4 of argv) is "1" then
+          set shown to true
+          try
+            set shown to title showing of s
+          end try
+          if shown is false then error "this layout has no title box"
+          set object text of default title item of s to (item 5 of argv)
+        end if
+        if (item 6 of argv) is "1" then
+          set shown to true
+          try
+            set shown to body showing of s
+          end try
+          if shown is false then error "this layout has no body box"
+          set object text of default body item of s to (item 7 of argv)
+        end if
+        if (item 8 of argv) is "1" then set presenter notes of s to (item 9 of argv)
+        if a = 0 then
+          move slide (c + 1) to before slide 1
+        else if a > 0 and a < c then
+          move slide (c + 1) to after slide a
+        end if"""
+
+
+def add_slide(path, after: int | None = None, *, layout: str | None = None, title: str | None = None,
+              body=None, notes: str | None = None, **kw) -> dict:
+    """Add a finished slide (layout, title, body, notes) after slide `after` (0 = first, None =
+    end) in one open/save. Without any content this is keynote_slides.add_slide."""
+    body = _body_text(body)
+    if layout is None and title is None and body is None and notes is None:
+        return ks.add_slide(path, after=after, **kw)
+
+    def plan(before):
+        n = len(before["slides"])
+        if after is not None and (type(after) is not int or not 0 <= after <= n):
+            raise ks.SlideOpError(f"after={after!r} out of range 0..{n}")
+        at = n if after is None else after
+        chosen = _pick_layout(before["layouts"], layout, first=False)
+        args = [-1 if after is None else after, chosen]
+        for text in (title, body, notes):
+            args += [0 if text is None else 1, text or ""]
+
+        def expect(b, a):
+            if len(a["slides"]) != n + 1:
+                raise ks.SlideOpVerificationError(f"slide count {n} → {len(a['slides'])}, expected {n + 1}")
+            new = a["slides"][at]
+            kept = a["slides"][:at] + a["slides"][at + 1:]
+            for i, (x, y) in enumerate(zip(b["slides"], kept), start=1):
+                if kt._sig(x) != kt._sig(y) or _norm(x.get("notes")) != _norm(y.get("notes")):
+                    raise ks.SlideOpVerificationError(f"slide {i} changed collaterally")
+            if new.get("layout") != chosen:
+                raise ks.SlideOpVerificationError(f"the new slide's layout reads {new.get('layout')!r}, wanted {chosen!r}")
+            _check_roles(new, title, body, "the new slide")
+            if notes is not None and _norm(new.get("notes")) != _norm(notes):
+                raise ks.SlideOpVerificationError("the new slide's presenter notes didn't land")
+
+        return {"applescript": _ADD_AS, "args": args}, {}, expect, {
+            "slide": at + 1, "layout": chosen, "title": title, "body": body, "notes": notes, "slides_after": n + 1}
+
+    return kt._run(path, "add_slide", plan, **kw)
 
 
 def _chart_spec(chart, where: str) -> dict:

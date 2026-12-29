@@ -1,7 +1,7 @@
 """iWork Studio — toolsets: load only the tools a client needs.
 
 Every connected client reads every tool's description, so a Keynote-only user
-shouldn't carry 65. Pick toolsets with IWORK_STUDIO_TOOLSETS (or
+shouldn't carry 67. Pick toolsets with IWORK_STUDIO_TOOLSETS (or
 `iwork-studio-mcp serve --toolsets keynote,design`); the default is all of them.
 The core tools (capabilities, read, find, undo, the kit list) are always loaded.
 """

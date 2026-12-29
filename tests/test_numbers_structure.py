@@ -183,31 +183,27 @@ def test_older_parser_artifacts_read_as_written():
 def test_recalc_note():
     from iwork_studio.numbers_io import recalc_note
 
-    m = {"sheets": [{"tables": [{"cells": [{"formula": "SUM(A1)"}, {"value": 1}]}]}]}
-    assert recalc_note(m)["formulas_need_recalc"] == 1 and "numbers_recalculate" in recalc_note(m)["next_step"]
-    assert recalc_note({"sheets": [{"tables": [{"cells": [{"value": 1}]}]}]}) == {}
+    assert recalc_note(1)["formulas_need_recalc"] == 1 and "numbers_recalculate" in recalc_note(1)["next_step"]
+    assert recalc_note(0) == {}
 
 
 def test_edit_cell_refuses_a_save_that_breaks_a_formula(book, monkeypatch):
-    import copy
+    from iwork_studio import numbers_format as nf, numbers_io as nio
 
-    from iwork_studio import numbers_io as nio
+    real, calls = nf._doc_snap, {"n": 0}
 
-    real = nio.read_numbers
-    calls = {"n": 0}
-
-    def fake(path):
+    def fake(doc):
         calls["n"] += 1
-        m = copy.deepcopy(real(path))
-        cell = next(c for c in m["sheets"][0]["tables"][0]["cells"] if c["ref"] == "R4C2")
-        cell["formula"] = "SUM(B2:B3)" if calls["n"] == 1 else "#REF!"
-        return m
+        snap = real(doc)
+        first = next(iter(snap.values()))
+        first["cells"][(3, 1)]["formula"] = "SUM(B2:B3)" if calls["n"] == 1 else "#REF!"
+        return snap
 
-    monkeypatch.setattr(nio, "read_numbers", fake)
+    monkeypatch.setattr(nf, "_doc_snap", fake)
     before = _sha(book)
     with pytest.raises(WriteVerificationError):
         nio.edit_cell(book, "A2", "x", sheet="Sales")
-    assert _sha(book) == before
+    assert calls["n"] == 2 and _sha(book) == before
 
 
 @pytest.mark.aqua

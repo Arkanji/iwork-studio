@@ -59,6 +59,7 @@ _YamlLoader = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 
 __all__ = [
     "read_key",
+    "read_deck",
     "unpack_key",
     "edit_text",
     "contains_charts",
@@ -215,6 +216,23 @@ def _digest_tree(tree_dir: Path, skeleton_only: bool) -> str:
     return h.hexdigest()
 
 
+def _scan(tree_dir: str | os.PathLike) -> tuple[list[dict], str]:
+    """(texts_of_tree, schema_hash) of a tree, loading its YAML once: loading is the slow part."""
+    import glob
+
+    tree_dir = Path(tree_dir)
+    h, texts = hashlib.sha256(), []
+    for f in sorted(glob.glob(str(tree_dir / "**" / "*.yaml"), recursive=True)):
+        rel = os.path.relpath(f, tree_dir)
+        with open(f, encoding="utf-8") as fh:
+            data = yaml.load(fh, Loader=_YamlLoader)
+        h.update(rel.encode("utf-8"))
+        h.update(repr(_skeleton(data)).encode("utf-8"))
+        if isinstance(data, dict):
+            texts += [{"source": rel, "text": "".join(o["text"])} for o in _walk_text_objects(data)]
+    return texts, h.hexdigest()
+
+
 def schema_hash(tree_dir: str | os.PathLike) -> str:
     """C5: structural skeleton hash of a tree — invariant under text-only
     edits; jumps on any schema rename (Keynote 16 rename-storm signal)."""
@@ -227,29 +245,124 @@ def tree_hash(tree_dir: str | os.PathLike) -> str:
     return _digest_tree(Path(tree_dir), skeleton_only=False)
 
 
-def read_key(path: str | os.PathLike) -> dict:
-    """C1: read a .key file into the JSON semantic model (disposable,
-    read-only view over the YAML tree).
+def _objects(zf: zipfile.ZipFile, name: str):
+    """(object id, message type, message) for every object in one .iwa entry."""
+    for chunk in IWAFile.from_buffer(zf.read(name)).chunks:
+        for archive in chunk.archives:
+            for info, obj in zip(archive.header.message_infos, archive.objects):
+                yield archive.header.identifier, info.type, obj
 
-    Model: {"file", "path", "parser_version", "contains_charts",
-    "schema_hash", "slides": [{"source", "texts": [...]}]}
+
+def _message_texts(message, out: list[str]) -> list[str]:
+    """Every text storage inside a message (the protobuf form of _walk_text_objects)."""
+    for field, value in message.ListFields():
+        many = isinstance(value, (list, tuple)) or hasattr(value, "add") or hasattr(value, "append")
+        if field.message_type is None:
+            if field.name == "text" and many:
+                out.append("".join(value))
+        elif field.message_type.GetOptions().map_entry:
+            continue
+        else:
+            for item in (value if many else [value]):
+                _message_texts(item, out)
+    return out
+
+
+def read_key(path: str | os.PathLike, *, schema: bool = False) -> dict:
+    """C1: read a .key file into the JSON semantic model (read-only).
+
+    Model: {"file", "path", "parser_version", "contains_charts", "slides": [{"source",
+    "texts": [...]}]}. The deck's slides come first, in presentation order, each with its
+    1-based "slide" number, "layout", "hidden" and "notes"; layouts and other parts follow.
+    schema=True adds "schema_hash", which needs the full YAML tree (seconds, not milliseconds).
     """
     path = str(path)
-    with tempfile.TemporaryDirectory(prefix="iwork-readkey-") as tmp:
-        tree = unpack_key(path, Path(tmp) / "tree")
-        slides: dict[str, list[str]] = {}
-        for entry in texts_of_tree(tree):
-            slides.setdefault(entry["source"], []).append(entry["text"])
-        return {
-            "file": os.path.basename(path),
-            "path": os.path.abspath(path),
-            "parser_version": KEYPAD_VERSION,
-            "contains_charts": contains_charts(path),
-            "schema_hash": schema_hash(tree),
-            "slides": [
-                {"source": k, "texts": v} for k, v in sorted(slides.items())
-            ],
-        }
+    texts: dict[str, list[str]] = {}
+    layouts: dict[int, str] = {}  # layout slide id → name
+    shows, nodes, slides, storages = [], {}, {}, {}
+    charts = False
+    with zipfile.ZipFile(path) as zf:
+        for name in sorted(n for n in zf.namelist() if n.endswith(".iwa")):
+            for oid, kind, obj in _objects(zf, name):
+                charts = charts or kind in CHART_INSTANCE_MESSAGE_TYPES
+                found = _message_texts(obj, [])
+                if found:
+                    texts.setdefault(name, []).extend(found)
+                    storages[oid] = "".join(found)
+                pb = type(obj).__name__
+                if pb == "ShowArchive":
+                    shows.append(obj)
+                elif pb == "SlideNodeArchive":
+                    nodes[oid] = obj
+                elif pb == "SlideArchive":
+                    slides[oid] = {"source": name, "template": obj.template_slide.identifier, "note": obj.note.identifier}
+                    layouts[oid] = obj.name
+                elif pb == "NoteArchive":
+                    nodes[oid] = obj
+    ordered, seen = [], set()
+    for ref in (shows[0].slideTree.slides if shows else []):
+        node = nodes.get(ref.identifier)
+        info = slides.get(node.slide.identifier) if node is not None else None
+        if info is None:
+            continue
+        seen.add(info["source"])
+        note = nodes.get(info["note"])
+        ordered.append({"source": info["source"] + ".yaml", "texts": texts.get(info["source"], []),
+                        "slide": len(ordered) + 1, "layout": layouts.get(info["template"]) or None,
+                        "hidden": bool(node.isSkipped),
+                        "notes": storages.get(note.containedStorage.identifier, "") if note is not None else ""})
+    out = {
+        "file": os.path.basename(path),
+        "path": os.path.abspath(path),
+        "parser_version": KEYPAD_VERSION,
+        "contains_charts": charts,
+        "slides": ordered + [{"source": n + ".yaml", "texts": t} for n, t in sorted(texts.items()) if n not in seen],
+    }
+    if schema:
+        with tempfile.TemporaryDirectory(prefix="iwork-readkey-") as tmp:
+            out["schema_hash"] = schema_hash(unpack_key(path, Path(tmp) / "tree"))
+    return out
+
+
+READ_SLIDES = 200
+MAX_READ_BYTES = 200_000
+
+
+def read_deck(path: str | os.PathLike, *, slides: str | None = None, limit: int = READ_SLIDES) -> dict:
+    """The deck as an agent needs it: slides in order with number, layout, text and notes, at
+    most `limit` slides and about 200 KB. slides = "3" or "3:8"."""
+    if limit < 1:
+        raise ValueError("limit must be at least 1")
+    model = read_key(path)
+    deck = [s for s in model["slides"] if "slide" in s]
+    first, last = 1, len(deck)
+    if slides is not None:
+        m = re.fullmatch(r"\s*(\d+)\s*(?:[:-]\s*(\d+)\s*)?", str(slides))
+        if not m:
+            raise ValueError(f'slide range {slides!r} must look like "3" or "3:8"')
+        first, last = int(m[1]), int(m[2] or m[1])
+        if not 1 <= first <= last <= len(deck):
+            raise ValueError(f"slides {slides!r} are outside the deck, which has {len(deck)}")
+    out: dict = {k: model[k] for k in ("file", "path", "contains_charts")}
+    out.update(slide_count=len(deck), slides=[])
+    size = 0
+    for s in deck[first - 1:last]:
+        texts = [t.replace("\r", "\n") for t in s["texts"]]
+        notes = s["notes"].replace("\r", "\n")
+        if notes in texts:
+            texts.remove(notes)
+        entry = {"slide": s["slide"], "layout": s["layout"], "texts": [t for t in texts if t.strip(" \n\ufffc")]}
+        if notes.strip():
+            entry["notes"] = notes
+        if s["hidden"]:
+            entry["hidden"] = True
+        size += len(json.dumps(entry, ensure_ascii=False).encode())
+        if out["slides"] and (len(out["slides"]) >= limit or size > MAX_READ_BYTES):
+            out.update(truncated=True, next_range=f"{s['slide']}:{last}",
+                       next_step="Not every slide fits in one reply. Read on with range = next_range.")
+            break
+        out["slides"].append(entry)
+    return out
 
 
 # ── C2: the fixed Replacement (library defect workaround) ─────────────────────
@@ -428,7 +541,7 @@ def edit_text(
         src_tree = unpack_key(target, tmp / "src_tree")
 
         # pre-flight: find must occur in the deck (no write, no backup churn)
-        src_texts = texts_of_tree(src_tree)
+        src_texts, schema_before = _scan(src_tree)
         src_joined = [e["text"] for e in src_texts]
         n_hits = sum(len(re.findall(pattern, t)) for t in src_joined)
         if n_hits == 0:
@@ -436,7 +549,6 @@ def edit_text(
                 f"find {find!r} does not occur in {target.name}"
             )
 
-        schema_before = schema_hash(src_tree)
         tree_before = tree_hash(src_tree)
 
         # C5 manifest baseline: cross-write schema movement is RECORDED,
@@ -482,7 +594,7 @@ def edit_text(
                     "tmp deck zip members differ from source — refusing swap"
                 )
 
-            schema_after = schema_hash(out_tree)
+            out_texts, schema_after = _scan(out_tree)
             if schema_after != schema_before:
                 raise SchemaDriftError(
                     "text-only edit changed the structural skeleton "
@@ -491,7 +603,6 @@ def edit_text(
                 )
 
             # every text change must be exactly find->replace
-            out_texts = texts_of_tree(out_tree)
             if len(out_texts) != len(src_texts):
                 raise WriteVerificationError(
                     f"text object count changed {len(src_texts)} -> "

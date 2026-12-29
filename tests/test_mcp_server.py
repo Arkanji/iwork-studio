@@ -24,6 +24,8 @@ CORE_TOOLS = {
     "iwork_restore_backup",
     "iwork_verify_render",
     "numbers_edit_cell",
+    "numbers_edit_cells",
+    "numbers_rename",
     "keynote_replace_text",
     "pages_preflight",
     "pages_replace_all",

@@ -44,7 +44,7 @@ Use it whenever a request touches one of those.
 |---|---|---|
 | Read any file · find files · metadata · thumbnail | `iwork_read`, `iwork_find`, `iwork_metadata`, `iwork_thumbnail` | Python only (`.pages` read needs the app) |
 | Create `.numbers` from data / CSV · insert/delete rows & columns · add tables | `numbers_create`, `numbers_import_csv`, `numbers_insert`, `numbers_delete`, `numbers_add_table` | Python only |
-| Edit / format `.numbers` (cells, style, number format, borders, sizes, headers, merge) | `numbers_edit_cell`, `numbers_inspect_format`, `numbers_set_*`, `numbers_merge_cells` | Python only |
+| Edit / format `.numbers` (one cell or many, dates, checkboxes, renames, style, number format, borders, sizes, headers, merge) | `numbers_edit_cell`, `numbers_edit_cells`, `numbers_rename`, `numbers_inspect_format`, `numbers_set_*`, `numbers_merge_cells` | Python only |
 | Formulas · recalculate · sort | `numbers_set_formula`, `numbers_recalculate`, `numbers_sort` | macOS + Numbers + GUI session |
 | Find/replace `.key` text | `keynote_replace_text` | Python only |
 | Keynote slides: add, duplicate, delete, move, hide, notes, images, charts, tables, transitions | `keynote_list_slides`, `keynote_*_slide`, `keynote_set_presenter_notes`, `keynote_add_image`, `keynote_add_chart`, `keynote_add_table`, `keynote_set_transition` | macOS + Keynote + GUI session |
@@ -90,6 +90,11 @@ Use it whenever a request touches one of those.
 - **Check before you say done**: after building or restyling a deck, run
   `keynote_review_deck`, fix every error (shorten text or split the slide), and look at a
   slide with `keynote_slide_image`.
+- **Batch your writes**: `numbers_edit_cells` and `numbers_set_formula(cells=…)` take many cells, `keynote_add_slide`
+  the whole slide, `keynote_move_slide(order=…)` the whole new order. Each call re-opens and re-checks the file.
+- **Read what you need**: `iwork_read` takes `sheet`, `table`, `range` and `limit`; when the reply says `truncated`,
+  continue from `next_range`.
+- **Formula errors are errors**: when a result carries `error` (a division by zero, a broken reference; the file often doesn't say which), fix it or tell the user.
 - **New files never overwrite.** Pick a new name if the tool says it exists.
 - **Stale totals**: Numbers doesn't recalculate on open. When a no-app edit
   returns `formulas_need_recalc`, run `numbers_recalculate` (Mac) or tell the user.

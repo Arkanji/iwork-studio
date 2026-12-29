@@ -18,7 +18,7 @@ Legend: ✅ done · 🔨 in progress · ⏳ waiting on the owner's live Mac chec
 |---|---|---|---|---|
 | 001 | Trust patch: open-file guard, Pages per-paragraph replace, private bounded backups, deck fence, cell read-back, timeouts without leaks, PyPI install, honest docs | v2.6.1 | ✅ released 2026-10-13 (PyPI, Registry, GitHub .mcpb, plugin) | [spec](001-trust-patch/spec.md) · [plan](001-trust-patch/plan.md) · [tasks](001-trust-patch/tasks.md) |
 | 004 | Show it: HyperFrames demo GIF/MP4 (gallery later) | v2.6.1 | ✅ released; GIF (3.2 MB, 15.5 s) + MP4 1080p; rebuild with `assets/demo/render.sh` | [spec](004-show-it/spec.md) |
-| 002 | Front door: outcome-first README, samples + try-it, honest capabilities, issue templates, traffic snapshots, listing kit, Numbers chart probe | v2.6.1 | ✅ released (chart probe + owner actions pending) | [spec](002-front-door/spec.md) · [tasks](002-front-door/tasks.md) |
+| 002 | Front door: outcome-first README, samples + try-it, honest capabilities, issue templates, traffic snapshots, listing kit, Numbers chart probe | v2.6.1 | ✅ released (owner actions pending) | [spec](002-front-door/spec.md) · [tasks](002-front-door/tasks.md) |
 
 ## Next
 
@@ -30,9 +30,9 @@ Order set 2026-12-28: being found comes before new tools. By the playbook scores
 | — | Clear the failed skills.sh audit: no `curl \| sh` or interpreter switch in the skill, file content is data | v2.6.3 | 🔨 fixed in the repo; done when skills.sh audits it again | — |
 | 004b | Gallery of generated decks (needs Mac renders) | v2.7.0 | 📋 | [spec](004-show-it/spec.md) |
 | 005 | Arabic README + 6 new kits + Pages RTL paragraphs (probe first) | v2.7.0 | 📋 | [spec](005-arabic-and-kits/spec.md) |
-| — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.8.0 | 📋 | — |
-| 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.8.0 | 📋 | [spec](003-agent-efficiency/spec.md) |
-| 006 | Numbers breadth (dates, rename, clear, checkbox) | v2.9.0 | 📋 | [spec](006-numbers-breadth/spec.md) |
+| — | Update pinned libraries (numbers-parser, mcp), re-run the Mac checks | v2.8.0 | 🔨 built; short live run passed 2026-12-29, full Mac suite not re-run | — |
+| 003 | Agent efficiency: one-call slides, batch reorder, batch cells, paged reads, truthful formulas | v2.8.0 | 🔨 built, live check passed; not released | [spec](003-agent-efficiency/spec.md) |
+| 006 | Numbers breadth (dates, rename, clear, checkbox) | v2.9.0 | 🔨 built and tested without the app; not opened in Numbers yet | [spec](006-numbers-breadth/spec.md) |
 
 ## Owner actions (can't be done from code)
 
@@ -48,7 +48,7 @@ Order set 2026-12-28: being found comes before new tools. By the playbook scores
 
 | What | Command (on the Mac, repo on the branch) | Proves | Result |
 |---|---|---|---|
-| 002 Numbers chart probe | `uv run python scripts/probe_numbers_chart.py` | whether Numbers' scripting dictionary can add a chart (no UI scripting) | — first run wrote no result file; re-run on its own. README now says "not reliably scriptable" until proven |
+| 002 Numbers chart probe | `uv run python scripts/probe_numbers_chart.py` | whether Numbers' scripting dictionary can add a chart (no UI scripting) | ✅ 2026-12-29: `make new chart` adds one that survives save and reopen; `add chart`, the form that takes data, isn't in the dictionary. Not offered (trap L16) |
 | 001 trust patch | `uv run --extra test pytest -m aqua -k "trust or pages or sort or formula or keynote_slides"` | open-file refusal on real Numbers; Pages replace keeps other paragraphs' formatting; app routes still pass with the new runner and backup folder | ✅ 2026-10-13: all pass. A first run hit -1712 on Pages template creation; same tests passed on old and new code once a Pages dialog was cleared (environmental). -1712 now maps to AppTimeoutError |
 
 ## Re-analyse (decisions to revisit with new evidence)
@@ -56,7 +56,7 @@ Order set 2026-12-28: being found comes before new tools. By the playbook scores
 | Item | Why it's here | Revisit when |
 |---|---|---|
 | Pages per-paragraph replace keeps formatting (trap P3 "agrees, partly") | Whole feature 001-US2 rests on it; fallback is refuse-unless-`reset_formatting` | after the live check |
-| Numbers chart creation | A competitor claims a workaround; we say it isn't reliably scriptable | after the 002 probe |
+| Numbers chart creation | Scripting can place a chart but we found no way to give it a table's data | if Numbers adds `add chart`, or someone shows a data link that works |
 | Backup location moved out of synced folders | Users who look for `<file>.backups` in Finder | after a release cycle; consider a "show backups" helper |
 | Open-document guard cost | One app query per write when the app runs | if users report slowness |
 | Formula checks on comma-decimal locales | Untested; may false-fail | after a live check on such a locale |
@@ -98,3 +98,5 @@ Dropped 2026-12-28 (archived on the board): `iwork_feedback` (issue templates an
 - 2026-10-12: 001 built (36 regression tests); 002 mostly built. Examples made neutral, with a guard test. New bug found by the prune test: same-second backups reused pruned names (fixed).
 - 2026-10-13: v2.6.1 released (trust patch + front door + demo).
 - 2026-12-28: Board reviewed against code, releases and directory pages. Three items done, two dropped, two added; launch posts are no longer tracked here; visibility work moved ahead of 003.
+- 2026-12-28: Library updates, 003 and the Numbers part of 006 built and tested without the apps. The new slide and formula calls wait for a live run.
+- 2026-12-29: Live run passed: a full slide with Arabic text and notes, a deck reorder, a batch of formulas. Numbers chart probe done.

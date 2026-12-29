@@ -57,7 +57,7 @@ def chart_key_file(tmp_path) -> Path:
 
 class TestReadKey:
     def test_model_shape(self, key_file):
-        model = keynote_io.read_key(key_file)
+        model = keynote_io.read_key(key_file, schema=True)
         assert model["file"] == "fixture.key"
         assert model["parser_version"] == "1.14.5.0"
         assert model["contains_charts"] is False
@@ -207,9 +207,9 @@ class TestSchemaHashManifest:
         assert manifest[1]["schema_hash_after"] == manifest[0]["schema_hash_before"]
 
     def test_schema_hash_invariant_under_text_edit(self, key_file):
-        before = keynote_io.read_key(key_file)["schema_hash"]
+        before = keynote_io.read_key(key_file, schema=True)["schema_hash"]
         keynote_io.edit_text(key_file, "English", "EN")
-        after = keynote_io.read_key(key_file)["schema_hash"]
+        after = keynote_io.read_key(key_file, schema=True)["schema_hash"]
         assert before == after  # text-only edit must NOT move the skeleton
 
     def test_manifest_records_schema_hash_before_after(self, key_file):
