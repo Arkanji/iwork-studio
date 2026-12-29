@@ -9,6 +9,7 @@ compare → atomic swap.
 - **Six new design kits**, twelve in all: `manuscript`, `ledger`, `console`, `launch`, and two Arabic-first kits, `diwan` and `majlis`. The kit list now says what each is for.
 - **The new kits are designed slide by slide.** Each has its own artwork and nine slide types: cover, section, statement, number, bullets, chart, table, quote and closing. The type is judged from the slide, or set with `type`; `number`, `kicker`, `note` and `marker` fill the smaller places. They are built as real Keynote layouts, so all text, charts and tables stay editable and you can add more slides from the same layouts. A deck in the other direction gets a mirrored design.
 - **Your own kits** can set the cover-line colour, type sizes and an Arabic size boost.
+- **Fixed: "can't be opened right now. Operation not permitted."** Keynote could refuse to open a deck for the slide, layout and theme tools. They now open it the way macOS always allows.
 - **Bigger type on 4:3 decks.** Kit sizes now follow the slide's height, not its width; on Keynote's 1024 × 768 slides the text was about a quarter too small.
 - **Tables in a designed deck** fill the content width under the title, with larger type and taller rows.
 - **Arabic decks read from the right.** In a new deck, Arabic titles, bullets, bullet marks and table columns now start on the right. Keynote can't script this, so it is set in the new file while it is being built, and read back.

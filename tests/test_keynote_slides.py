@@ -268,8 +268,14 @@ class TestAppleScriptRoute:
             stderr = ""
 
         def fake_run(cmd, **kw):
-            calls.append(cmd)
+            if cmd[1] == "-e":  # the AppleScript; JXA opened the deck for it before
+                assert opened and "app.open(Path(params.path))" in opened[-1]
+                calls.append(cmd)
+            else:
+                opened.append(cmd[4])
             return R()
+
+        opened = []
 
         monkeypatch.setattr(ks, "_assert_aqua", lambda: None)
         monkeypatch.setattr(ks.subprocess, "run", fake_run)
@@ -282,7 +288,7 @@ class TestAppleScriptRoute:
         assert cmd[:2] == ["osascript", "-e"]
         assert 'tell application "Keynote Creator Studio"' in cmd[2]
         assert "move slide n to after slide t" in cmd[2] and cmd[4:] == ["1", "3"]
-        assert "save d" in cmd[2] and "close d saving no" in cmd[2]
+        assert "POSIX file" not in cmd[2] and "save d" in cmd[2] and "close d saving no" in cmd[2]
 
     def test_move_backward_uses_before(self, tmp_path, captured):
         ks._apply(tmp_path / "d.key", "move", {"n": 3, "to": 1})
@@ -300,9 +306,16 @@ class TestAppleScriptRoute:
             stdout = ""
             stderr = "execution error: Can't get slide 9. (-1728)"
 
-        monkeypatch.setattr(ks.subprocess, "run", lambda cmd, **kw: Bad())
+        cmds, good = [], ks.subprocess.run
+
+        def run(cmd, **kw):
+            cmds.append(cmd)
+            return Bad() if cmd[1] == "-e" else good(cmd, **kw)
+
+        monkeypatch.setattr(ks.subprocess, "run", run)
         with pytest.raises(RuntimeError, match="-1728"):
             ks._apply(tmp_path / "d.key", "move", {"n": 1, "to": 2})
+        assert "app.close(d, {saving: 'no'})" in cmds[-1][4]  # never left open
 
     def test_unsafe_app_name_refused(self, tmp_path, captured, monkeypatch):
         monkeypatch.setattr(ks, "app_name", lambda app: 'Keynote" to do shell script "x')
